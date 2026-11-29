@@ -8,9 +8,9 @@ final class GameSettings {
     static GameSettings current=new GameSettings();
     enum Kind { NUMBER, VOLUME, BOOL, CHOICE }
     enum Option {
-        MASTER(0,"masterVolume","전체 음량","배경음과 효과음의 전체 크기",100,0,100,10,Kind.VOLUME),
-        MUSIC(0,"musicVolume","배경음","지역 배경 음악의 크기",25,0,100,10,Kind.VOLUME),
-        EFFECTS(0,"effectsVolume","효과음","공격과 피격 효과음의 크기",50,0,100,10,Kind.VOLUME),
+        MASTER(0,"masterVolume","전체 음량","배경음과 효과음의 전체 크기",100,0,100,5,Kind.VOLUME),
+        MUSIC(0,"musicVolume","배경음","지역 배경 음악의 크기",25,0,100,5,Kind.VOLUME),
+        EFFECTS(0,"effectsVolume","효과음","공격과 피격 효과음의 크기",50,0,100,5,Kind.VOLUME),
         MUTE(0,"musicMuted","배경음 음소거","현재 배경음만 잠시 끕니다",false),
         BLUR_MUTE(0,"muteOnBlur","다른 창에서 소리 끄기","게임 창에서 벗어나면 소리를 끕니다",true),
         FULLSCREEN(1,"fullscreen","전체 화면","현재 모니터 크기로 화면을 채웁니다",false),
@@ -27,7 +27,7 @@ final class GameSettings {
         DAMAGE_TRAIL(2,"damageTrail","체력 피해 잔상","잃은 체력이 천천히 줄어드는 표시",true),
         REGION_TIPS(2,"regionTips","지역 길 안내","처음 방문한 구역의 안내를 표시합니다",true),
         SCREEN_CONTROLS(3,"showScreenControls","화면 조작 버튼","마우스로 누르는 이동·전투 버튼",false),
-        AUTO_PAUSE(3,"autoPause","다른 창에서 자동 멈춤","게임 창에서 벗어나면 일시정지합니다",true),
+        AUTO_PAUSE(1,"autoPause","창 비활성화 시 일시정지","창 전환·최소화 시 일시정지 메뉴를 엽니다",true),
         LOOK_DELAY(3,"lookDelay","길게 누르기 시간","내려가기와 살펴보기를 구분하는 시간",1,"0.50초","0.65초","0.80초"),
         LOOK_RANGE(3,"lookRange","살펴보기 이동 범위","위·아래로 보여주는 시야의 범위",2,"60%","80%","100%"),
         SMOOTH_CAMERA(3,"smoothCamera","부드러운 카메라","이동과 살펴보기의 시야를 부드럽게 연결",true),
