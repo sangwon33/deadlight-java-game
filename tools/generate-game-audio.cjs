@@ -26,9 +26,35 @@ function wav(file,channels,{peak=.76,loop=false}={}){
  for(let i=0;i<n;i++)for(let c=0;c<channels.length;c++){let v=channels[c][i]*gain;dc+=v;sum+=v*v;b.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+(i*channels.length+c)*2);}
  fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,b);manifest.push({file:path.relative(path.join(root,'assets'),file).replaceAll('\\','/'),seconds:n/sr,channels:channels.length,peak,rms:Math.sqrt(sum/(n*channels.length)),dc:dc/(n*channels.length),loop});
 }
-function effect(name,seconds,make){let a=buffer(seconds);make(a);echo(a);wav(path.join(folder,name+'.wav'),[a]);}
-effect('swing-light',.26,a=>{noise(a,0,.18,1.8,3400,.025);sweep(a,0,.14,520,170,.16);});
-effect('swing-heavy',.38,a=>{noise(a,0,.27,2.2,1500,.03);sweep(a,0,.21,280,65,.3);ring(a,.075,420,.11,.26);});
+function softenImpact(a,name){
+ // Preserve the authored attack, but remove the repeated high metallic ping.
+ // No randomness here: unrelated effects and the boss music stay byte-identical.
+ const cut=name==='critical'?1450:name==='thrust-hit'?1350:1150;
+ tone(a,.003,.15,name==='thrust-hit'?205:165,name==='critical'?.16:.30,5);
+ if(name==='critical'){tone(a,.02,.22,330,.2,5);tone(a,.065,.20,440,.14,5);}
+ const k=1-Math.exp(-TAU*cut/sr);let first=0,second=0;
+ for(let i=0;i<a.length;i++){first+=k*(a[i]-first);second+=k*(first-second);a[i]=Math.tanh(second*1.8)/1.8;}
+}
+function softenMotion(a,name){
+ // Rounded cloth/air movement instead of a bright hiss or metallic overtone.
+ const cut=name==='jump'?700:name==='swing-heavy'?850:1050;
+ const k=1-Math.exp(-TAU*cut/sr);let first=0,second=0;
+ for(let i=0;i<a.length;i++){
+  first+=k*(a[i]-first);second+=k*(first-second);
+  a[i]=second*Math.min(1,i/(sr*.012));
+ }
+}
+function effect(name,seconds,make){
+ let a=buffer(seconds);make(a);echo(a);
+ const impact=['hit-metal','thrust-hit','critical'].includes(name);
+ const motion=['swing-light','swing-heavy','jump'].includes(name);
+ if(impact)softenImpact(a,name);
+ if(motion)softenMotion(a,name);
+ // Filtering adds body; leave peak headroom for overlapping combat sounds.
+ wav(path.join(folder,name+'.wav'),[a],{peak:impact?.64:motion?.60:.76});
+}
+effect('swing-light',.26,a=>{noise(a,0,.18,1.8,1100,.025);sweep(a,0,.14,260,105,.16);});
+effect('swing-heavy',.38,a=>{noise(a,0,.27,2.2,800,.03);sweep(a,0,.21,200,65,.3);ring(a,.075,145,.05,.26);});
 effect('hit-metal',.3,a=>{noise(a,0,.065,2.4,4200,.001);sweep(a,0,.07,190,65,.45);ring(a,0,790,.32,.27);});
 effect('thrust-hit',.37,a=>{noise(a,0,.065,2.4,3100,.001);sweep(a,0,.1,260,55,.55);ring(a,.005,620,.38,.32);});
 effect('critical',.42,a=>{ring(a,0,1320,.38,.35);ring(a,.035,1980,.18,.3);noise(a,0,.045,.35,6500,.001);});
@@ -37,7 +63,7 @@ effect('ranged-shot',.24,a=>{noise(a,0,.11,1.8,3700,.001);ring(a,0,1210,.2,.14);
 // Periodic texture: integer-cycle tones and modulation meet at the loop boundary.
 {let a=buffer(.8);for(let i=0;i<a.length;i++){let t=i/sr;a[i]=(.55*Math.sin(TAU*110*t)+.2*Math.sin(TAU*275*t)+.08*Math.sin(TAU*495*t))*(.78+.13*Math.cos(TAU*2.5*t));}wav(path.join(folder,'charge-loop.wav'),[a],{peak:.6,loop:true});}
 effect('skill-ready',.68,a=>{ring(a,0,587.33,.28,.6);ring(a,.10,880,.2,.52);ring(a,.21,1174.66,.14,.42);});
-effect('jump',.2,a=>{noise(a,0,.12,1.4,1800,.012);sweep(a,0,.12,110,230,.12);});
+effect('jump',.2,a=>{noise(a,0,.12,1.4,700,.012);sweep(a,0,.12,95,150,.12);});
 effect('dash',.25,a=>{noise(a,0,.19,1.7,2300,.008);sweep(a,0,.15,180,90,.13);});
 effect('land',.3,a=>{noise(a,0,.16,2.2,750,.001);sweep(a,0,.12,105,35,.6);noise(a,.028,.12,.5,3600,.001);});
 for(let n=0;n<2;n++)effect('step-'+(n?'b':'a'),.17,a=>{noise(a,0,.065,1.7,1100+n*160,.001);noise(a,.022,.07,.45,4000,.001);tone(a,0,.055,95+n*14,.13,9);});

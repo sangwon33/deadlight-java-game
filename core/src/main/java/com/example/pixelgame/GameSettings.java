@@ -10,7 +10,7 @@ final class GameSettings {
     enum Option {
         MASTER(0,"masterVolume","전체 음량","배경음과 효과음의 전체 크기",100,0,100,5,Kind.VOLUME),
         MUSIC(0,"musicVolume","배경음","지역 배경 음악의 크기",25,0,100,5,Kind.VOLUME),
-        EFFECTS(0,"effectsVolume","효과음","공격과 피격 효과음의 크기",50,0,100,5,Kind.VOLUME),
+        EFFECTS(0,"effectsVolume","효과음","공격과 피격 효과음의 크기",100,0,100,5,Kind.VOLUME),
         MUTE(0,"musicMuted","배경음 음소거","현재 배경음만 잠시 끕니다",false),
         BLUR_MUTE(0,"muteOnBlur","다른 창에서 소리 끄기","게임 창에서 벗어나면 소리를 끕니다",true),
         FULLSCREEN(1,"fullscreen","전체 화면","현재 모니터 크기로 화면을 채웁니다",false),

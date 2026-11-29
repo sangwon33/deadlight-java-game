@@ -254,7 +254,7 @@ public class Main extends ApplicationAdapter {
 
     private boolean musicMuted = false;
     private Preferences preferences;
-    private float musicVolume = .25f, effectsVolume = .5f;
+    private float musicVolume = .25f, effectsVolume = 1f;
     private boolean showScreenControls = false;
 
     private Player player;
@@ -1416,7 +1416,8 @@ public class Main extends ApplicationAdapter {
         spriteBatch.silhouette(true);
         if(lamplighter!=null){spriteBatch.normal();lamplighter.drawActor(spriteBatch,player);spriteBatch.silhouette(true);}
         if(sideBoss!=null){spriteBatch.normal();sideBoss.drawActor(spriteBatch,player);spriteBatch.silhouette(true);}
-        spriteBatch.normal();PotionAura.drawBehind(spriteBatch,uiTheme,player,moonTime);spriteBatch.playerSilhouette(player);
+        spriteBatch.normal();PotionAura.drawBehind(spriteBatch,uiTheme,player,moonTime);
+        ChargeFocus.drawBehind(spriteBatch,uiTheme,player,moonTime);spriteBatch.playerSilhouette(player);
         player.draw(spriteBatch);
         spriteBatch.normal();
         for(Enemy enemy:enemies)enemy.drawProjectiles(spriteBatch);
@@ -1424,6 +1425,7 @@ public class Main extends ApplicationAdapter {
         if(sideBoss!=null)sideBoss.drawEffects(spriteBatch);
         if(fallenGod!=null)fallenGod.drawEffects(spriteBatch);
         PotionAura.drawFront(spriteBatch,uiTheme,player,moonTime);
+        ChargeFocus.drawFront(spriteBatch,uiTheme,player,moonTime);
         player.drawAttackEffects(spriteBatch);
         goldDrops.draw(spriteBatch,uiTheme);
 
@@ -1449,6 +1451,8 @@ public class Main extends ApplicationAdapter {
         if(currentStage==STAGE_TUTORIAL)journeyView.tutorialWorld(spriteBatch,uiFont,tutorial);
         enemyAttackView.labels(spriteBatch, uiFont, uiTheme, enemies, fallenGod);
         feedback.drawText(spriteBatch, uiFont, uiTheme);
+        PotionAura.drawUseCue(spriteBatch,uiTheme,uiFont,player,healPotionIcon,attackPotionIcon,speedPotionIcon);
+        ChargeFocus.drawLabel(spriteBatch,uiTheme,uiFont,player);
         spriteBatch.end();
         uiViewport.apply();
         spriteBatch.setProjectionMatrix(uiCamera.combined);

@@ -8,45 +8,45 @@
       "file": "audio/added/swing-light.wav",
       "seconds": 0.26,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.1484241330979194,
-      "dc": 0.00032443162248617277,
+      "peak": 0.6,
+      "rms": 0.13306910272598146,
+      "dc": 0.0007611003987750493,
       "loop": false
     },
     {
       "file": "audio/added/swing-heavy.wav",
       "seconds": 0.38,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.13553786719453725,
-      "dc": 0.000010948945197729236,
+      "peak": 0.6,
+      "rms": 0.1331403996188055,
+      "dc": -0.000019550001540236818,
       "loop": false
     },
     {
       "file": "audio/added/hit-metal.wav",
       "seconds": 0.3,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.08910783842638942,
-      "dc": -0.000025643617486182776,
+      "peak": 0.64,
+      "rms": 0.13166682019157594,
+      "dc": 0.00047046705376140816,
       "loop": false
     },
     {
       "file": "audio/added/thrust-hit.wav",
       "seconds": 0.37,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.1039943575376954,
-      "dc": -0.00018138758961772425,
+      "peak": 0.64,
+      "rms": 0.16412244942909673,
+      "dc": -0.0005083488351367018,
       "loop": false
     },
     {
       "file": "audio/added/critical.wav",
       "seconds": 0.42,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.09831158145554364,
-      "dc": -0.000016326250214470273,
+      "peak": 0.64,
+      "rms": 0.10941089313189704,
+      "dc": 0.00006078386571591803,
       "loop": false
     },
     {
@@ -89,9 +89,9 @@
       "file": "audio/added/jump.wav",
       "seconds": 0.2,
       "channels": 1,
-      "peak": 0.76,
-      "rms": 0.11912449001153969,
-      "dc": 0.00048321951137254523,
+      "peak": 0.6,
+      "rms": 0.15643798884104068,
+      "dc": 0.0012835694877439158,
       "loop": false
     },
     {

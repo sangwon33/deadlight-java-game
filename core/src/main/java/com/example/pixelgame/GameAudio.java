@@ -12,17 +12,16 @@ import java.util.Random;
 /** Presentation-only event audio: separate random source, bounded voices and no combat mutations. */
 final class GameAudio implements Disposable {
     enum Cue {
-        SWING("swing-light",.32f,.08f), HEAVY_SWING("swing-heavy",.38f,.08f),
-        HIT("hit-metal",.46f,.065f), THRUST_HIT("thrust-hit",.5f,.065f), CRITICAL("critical",.24f,.09f),
-        HURT("player-hurt",.63f,.16f), CHARGE("charge-loop",.18f,0), THRUST("thrust",.43f,.14f), READY("skill-ready",.28f,.3f),
-        JUMP("jump",.2f,.1f), DASH("dash",.27f,.12f), LAND("land",.25f,.16f),
-        STEP_A("step-a",.12f,.12f), STEP_B("step-b",.12f,.12f),
-        HEAL("potion-heal",.38f,.16f), POWER("potion-power",.38f,.16f), HASTE("potion-haste",.34f,.16f), BUFF_END("buff-end",.22f,.25f),
-        COIN("coin",.21f,.13f), PURCHASE("purchase",.3f,.13f), DENY("deny",.2f,.2f),
-        UI_STEP("ui-step",.15f,.055f), UI_CONFIRM("ui-confirm",.21f,.1f), SUPPLY("supply",.26f,.18f),
-        SHOT("ranged-shot",.25f,.09f), WARNING("enemy-warning",.27f,.16f), BOSS_WARNING("boss-warning",.44f,.16f),
-        JET_WARNING("jet-warning",.27f,.2f), JET_FIRE("jet-fire",.4f,.2f), CRUMBLE("crumble",.3f,.18f),
-        ENEMY_DOWN("enemy-down",.27f,.14f), BOSS_DOWN("boss-down",.48f,2f), PLAYER_DOWN("player-down",.4f,1f);
+        SWING("swing-light",.58f,.08f), HEAVY_SWING("swing-heavy",.68f,.08f),
+        HIT("hit-metal",.82f,.065f), THRUST_HIT("thrust-hit",.86f,.065f), CRITICAL("critical",.40f,.09f),
+        HURT("player-hurt",.90f,.16f), CHARGE("charge-loop",.36f,0), THRUST("thrust",.75f,.14f), READY("skill-ready",.56f,.3f),
+        JUMP("jump",.43f,.1f), DASH("dash",.54f,.12f), LAND("land",.50f,.16f),
+        HEAL("potion-heal",.72f,.16f), POWER("potion-power",.75f,.16f), HASTE("potion-haste",.70f,.16f), BUFF_END("buff-end",.45f,.25f),
+        COIN("coin",.45f,.13f), PURCHASE("purchase",.62f,.13f), DENY("deny",.42f,.2f),
+        UI_STEP("ui-step",.30f,.055f), UI_CONFIRM("ui-confirm",.45f,.1f), SUPPLY("supply",.56f,.18f),
+        SHOT("ranged-shot",.50f,.09f), WARNING("enemy-warning",.55f,.16f), BOSS_WARNING("boss-warning",.80f,.16f),
+        JET_WARNING("jet-warning",.52f,.2f), JET_FIRE("jet-fire",.72f,.2f), CRUMBLE("crumble",.56f,.18f),
+        ENEMY_DOWN("enemy-down",.54f,.14f), BOSS_DOWN("boss-down",.80f,2f), PLAYER_DOWN("player-down",.75f,1f);
         final String file; final float level, interval;
         Cue(String file,float level,float interval){this.file="audio/added/"+file+".wav";this.level=level;this.interval=interval;}
     }
@@ -34,8 +33,8 @@ final class GameAudio implements Disposable {
     private final IdentityHashMap<Object,Integer> mechanisms=new IdentityHashMap<>();
     private final Random variation=new Random(0xdead1129L);
     private final float[] last=new float[Cue.values().length];
-    private float time,gain=1,steps,oldX,oldVelocity,oldReady,power,haste;
-    private int attacks,jumps,dashes; private boolean grounded,charging,waitingReady,stepRight,victory;
+    private float time,gain=1,oldVelocity,oldReady,power,haste;
+    private int attacks,jumps,dashes; private boolean grounded,charging,waitingReady,victory;
     private long chargeVoice=-1; private Player tracked;
     GameAudio(){
         java.util.Arrays.fill(last,-1000);
@@ -62,11 +61,11 @@ final class GameAudio implements Disposable {
     void victory(){if(!victory){play(Cue.BOSS_DOWN);victory=true;}}
     void stopCharge(){if(chargeVoice>=0){Sound sound=sounds.get(Cue.CHARGE);if(sound!=null)sound.stop(chargeVoice);chargeVoice=-1;}}
     void resetWorld(Player player){
-        stopCharge();actors.clear();mechanisms.clear();tracked=player;steps=0;victory=false;waitingReady=false;
+        stopCharge();actors.clear();mechanisms.clear();tracked=player;victory=false;waitingReady=false;
         if(player!=null)remember(player);
     }
     private void remember(Player p){
-        oldX=p.getX();oldVelocity=p.getVelocityY();grounded=p.isGrounded();charging=p.isChargingSkill();
+        oldVelocity=p.getVelocityY();grounded=p.isGrounded();charging=p.isChargingSkill();
         attacks=p.getAttackCount();jumps=p.getJumpCount();dashes=p.getDashCount();oldReady=p.getSkillReadyFlash();
         power=p.getAttackPotionTimer();haste=p.getHastePotionTimer();
     }
@@ -79,10 +78,6 @@ final class GameAudio implements Disposable {
         if(p.getJumpCount()!=jumps)play(Cue.JUMP);
         if(p.getDashCount()!=dashes)play(Cue.DASH);
         if(!grounded&&p.isGrounded()&&oldVelocity< -130)play(Cue.LAND);
-        if(p.isGrounded()&&!p.isCrouching()&&!p.isAttacking()&&!p.isDashing()&&!p.isUsingSkill()&&!p.isStunned()){
-            steps+=Math.min(30,Math.abs(p.getX()-oldX));
-            if(steps>=78){steps%=78;play(stepRight?Cue.STEP_A:Cue.STEP_B,1,.94f+variation.nextFloat()*.12f,stepRight?.07f:-.07f);stepRight=!stepRight;}
-        }else steps=0;
         if(p.isChargingSkill()&&gain>0){
             Sound charge=sounds.get(Cue.CHARGE);float pitch=.85f+p.getSkillChargeStage()*.12f;
             float volume=Cue.CHARGE.level*(.75f+p.getSkillChargeProgress()*.5f)*gain;

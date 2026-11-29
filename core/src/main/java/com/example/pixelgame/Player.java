@@ -183,8 +183,14 @@ public class Player {
     private boolean alive = true;
     private int attackUpgradeLevel = 0;
     private float attackPotionTimer = 0f, hastePotionTimer,healingAuraTimer;
+    private final float[] potionUseTimers=new float[3];
+    private int latestPotionKind;
+    static final float POTION_USE_CUE_SECONDS=.85f;
+    float getPotionUseTimer(int kind){return potionUseTimers[kind];}
+    int getLatestPotionKind(){return latestPotionKind;}
+    private void potionUsed(int kind){latestPotionKind=kind;potionUseTimers[kind]=POTION_USE_CUE_SECONDS;}
     float getHealingAuraTimer(){return healingAuraTimer;}
-    void showHealingAura(){healingAuraTimer=.9f;}
+    void showHealingAura(){healingAuraTimer=.9f;potionUsed(0);}
     private boolean attackCritical,skillCritical;
     private int completedCombos;
     public int getCompletedComboCount(){return completedCombos;}
@@ -192,7 +198,7 @@ public class Player {
     public boolean isSkillCritical(){return skillCritical;}
     public int getCurrentSkillDamage(){return Math.round(getSkillDamage()*(skillCritical?getCriticalDamageMultiplier():1));}
     public float getHastePotionTimer(){return hastePotionTimer;}
-    public void drinkHastePotion(){hastePotionTimer=GameBalance.HASTE_DURATION;}
+    public void drinkHastePotion(){hastePotionTimer=GameBalance.HASTE_DURATION;potionUsed(2);}
     public void restoreHaste(float seconds){hastePotionTimer=MathUtils.clamp(seconds,0,GameBalance.HASTE_DURATION);}
 
     // 피격 후 무적 시간
@@ -256,6 +262,7 @@ public class Player {
         if(velocityY>0&&jumpWasHeld&&!jumpHeld&&!dashing&&!usingSkill)velocityY*=GameBalance.JUMP_CUT;
         jumpWasHeld=jumpHeld;
         attackPotionTimer=Math.max(0,attackPotionTimer-deltaTime);hastePotionTimer=Math.max(0,hastePotionTimer-deltaTime);healingAuraTimer=Math.max(0,healingAuraTimer-deltaTime);
+        for(int i=0;i<potionUseTimers.length;i++)potionUseTimers[i]=Math.max(0,potionUseTimers[i]-deltaTime);
         updateInvincibility(deltaTime);updateHitFlash(deltaTime);updateDashCooldown(deltaTime);moving=false;
         if(!alive){cancelNormalAttack();dashing=usingSkill=false;return;}
         if(dashing&&jumpBufferTimer>0&&(onGround||coyoteTimer>0)){dashing=false;dashTimer=0;}
@@ -817,6 +824,7 @@ public class Player {
 
     public void drinkAttackPotion() {
         attackPotionTimer = GameBalance.POWER_DURATION;
+        potionUsed(1);
     }
 
     public void restoreRunStats(int attackLevels, int healthLevels,
@@ -830,6 +838,7 @@ public class Player {
         maxHealth = GameBalance.BASE_HEALTH + healthLevels * GameBalance.HEALTH_UPGRADE + rewardHealth;
         health = Math.max(1, Math.min(maxHealth, savedHealth));
         attackPotionTimer = Math.max(0f, potionTime);
+        java.util.Arrays.fill(potionUseTimers,0);healingAuraTimer=0;
     }
 
     public boolean isAttacking() {
