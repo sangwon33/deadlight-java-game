@@ -13,7 +13,6 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Preferences;
 
 import com.badlogic.gdx.audio.Music;
-import com.badlogic.gdx.audio.Sound;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
 
@@ -58,7 +57,7 @@ public class Main extends ApplicationAdapter {
     private final EnemyAttackView enemyAttackView = new EnemyAttackView();
     private final ArrayList<Enemy> guardians = new ArrayList<>();
     private int lastAttackSequence = -1, lastSkillSequence = -1;
-    private Sound combatHitSound, playerHurtSound;
+    private GameAudio gameAudio;
 
     private static final int STAGE_TUTORIAL = 0;
     private static final float TUTORIAL_WORLD_WIDTH = StageLayout.width(0);
@@ -250,7 +249,8 @@ public class Main extends ApplicationAdapter {
     private final IdentityHashMap<Texture, TerrainTile> terrainTiles = new IdentityHashMap<>();
     private GroundArt groundArt;
 
-    private Music backgroundMusic;
+    private Music backgroundMusic, bossMusic;
+    private float bossMusicMix;
 
     private boolean musicMuted = false;
     private Preferences preferences;
@@ -339,8 +339,8 @@ public class Main extends ApplicationAdapter {
         loadMainMenuTextures();
 
         loadBackgroundMusic();
-        combatHitSound = Gdx.audio.newSound(Gdx.files.internal("audio/combat_hit.wav"));
-        playerHurtSound = Gdx.audio.newSound(Gdx.files.internal("audio/player_hurt.wav"));
+        gameAudio = new GameAudio();
+        gameAudio.effects(effectiveEffects());
 
         createPlatforms();
 
@@ -466,6 +466,9 @@ public class Main extends ApplicationAdapter {
         applyMusicVolume();
 
         backgroundMusic.play();
+        bossMusic = Gdx.audio.newMusic(Gdx.files.internal("music/boss_ritual.wav"));
+        bossMusic.setLooping(true);
+        bossMusic.setVolume(0);
 
     }
 
@@ -501,6 +504,7 @@ public class Main extends ApplicationAdapter {
 
         player.restoreRunStats(attackLevels, healthLevels, savedHealth, savedBuffTime, rewardHealthBonus());player.restoreHaste(savedHasteTime);
         feedback.reset(player.getHealthRatio());
+        if(gameAudio!=null)gameAudio.resetWorld(player);
 
     }
 
@@ -526,6 +530,7 @@ public class Main extends ApplicationAdapter {
         regionGuide.update(delta, player);
         StageLayout.Supply supply;
         while ((supply = regionGuide.takeCollected()) != null) {
+            playAudio(GameAudio.Cue.SUPPLY);
             awardGold(supply.gold());
             healPotions += supply.heals(); attackPotions += supply.powers();speedPotions+=supply.powers();
             String item = supply.heals() > 0 ? "회복 물약 +"+supply.heals()
@@ -556,6 +561,7 @@ public class Main extends ApplicationAdapter {
             else updateGame(deltaTime);
         } else updateMenuInput();
 
+        updateAudio(Math.min(Gdx.graphics.getDeltaTime(),.1f));
         if (gameMode == GameMode.PLAYING || gameMode == GameMode.PAUSED) {
             if (gameMode == GameMode.PLAYING) updateCamera();
             drawGame();
@@ -563,7 +569,33 @@ public class Main extends ApplicationAdapter {
         } else drawMenuScreen();
     }
 
+    private void playAudio(GameAudio.Cue cue){
+        if(gameAudio!=null){gameAudio.effects(effectiveEffects());gameAudio.play(cue);}
+    }
+
+    private void audioHit(boolean thrust,boolean critical,boolean heavy){
+        if(gameAudio!=null){gameAudio.effects(effectiveEffects());gameAudio.hit(thrust,critical,heavy);}
+    }
+
+    private void updateAudio(float dt){
+        boolean inWorld=gameMode==GameMode.PLAYING||gameMode==GameMode.PAUSED;
+        boolean active=gameMode==GameMode.PLAYING&&!viewingMap&&!shopOpen&&!inventoryOpen&&!rewardOpen&&!stageTransition.active();
+        if(gameAudio!=null){
+            gameAudio.effects(effectiveEffects());
+            gameAudio.update(dt,active,player,enemies,fallenGod,lamplighter,sideBoss,gimmicks);
+        }
+        boolean fight=inWorld&&((fallenGod!=null&&fallenGod.isAlive())||(lamplighter!=null&&lamplighter.boss.active())||(sideBoss!=null&&sideBoss.boss.active()));
+        float target=fight?1:0;
+        bossMusicMix+=Math.signum(target-bossMusicMix)*Math.min(Math.abs(target-bossMusicMix),dt/1.1f);
+        if(bossMusic!=null){
+            if(bossMusicMix>0&&!bossMusic.isPlaying())bossMusic.play();
+            else if(bossMusicMix==0&&bossMusic.isPlaying())bossMusic.stop();
+        }
+        applyMusicVolume();
+    }
+
     private void pauseGame() {
+        playAudio(GameAudio.Cue.UI_CONFIRM);
         viewingMap=false;
         cameraLook.cancelHold();
         player.clearActionInput();
@@ -574,6 +606,7 @@ public class Main extends ApplicationAdapter {
     }
 
     private void applyPauseAction(int row) {
+        playAudio(GameAudio.Cue.UI_CONFIRM);
         if (pendingPauseAction != 0) {
             if (row == 0) { pendingPauseAction = 0; pauseSelection = pauseReturnSelection; }
             else if (row == 1) {
@@ -609,6 +642,7 @@ public class Main extends ApplicationAdapter {
                 ||pendingPauseAction!=0&&Gdx.input.isKeyJustPressed(Input.Keys.RIGHT);
         if(previous)pauseSelection=Math.floorMod(pauseSelection-1,count);
         if(next)pauseSelection=(pauseSelection+1)%count;
+        if(previous||next)playAudio(GameAudio.Cue.UI_STEP);
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
             applyPauseAction(pauseSelection);
             return;
@@ -696,7 +730,7 @@ public class Main extends ApplicationAdapter {
         for (Enemy enemy : enemies) {
             enemy.setRangedVisible(combatView==null||combatView.overlaps(enemy.getBounds()));
             enemy.update(deltaTime, player, getCurrentWorldWidth());
-            if(enemy.takeShotFired()&&combatHitSound!=null)combatHitSound.play(effectiveEffects()*.22f,1.35f,0);
+            if(enemy.takeShotFired())playAudio(GameAudio.Cue.SHOT);
         }
         if (fallenGod != null) fallenGod.update(deltaTime, player);
         if(lamplighter!=null)lamplighter.update(deltaTime,player);
@@ -706,12 +740,12 @@ public class Main extends ApplicationAdapter {
             runStats.damage(damageTaken);
             feedback.hit(player.getCenterX(), player.getY() + 35, damageTaken, true);
             feedback.health(player.getHealthRatio());
-            playerHurtSound.play(effectiveEffects() * .6f);
+            playAudio(GameAudio.Cue.HURT);
         }
         if (player.getInterruptedSkillCount() > interruptionsBeforeCombat) feedback.skillInterrupted();
         checkPlayerAttack();
         if (currentStage != STAGE_TUTORIAL && player.isAlive()) updateRegionGuide(deltaTime);
-        if(gimmicks.takeHealedNotice())regionGuide.notice("회복 우물","체력 +30 · 우물의 빛이 사라졌습니다");
+        if(gimmicks.takeHealedNotice()){playAudio(GameAudio.Cue.HEAL);regionGuide.notice("회복 우물","체력 +30 · 우물의 빛이 사라졌습니다");}
         claimLamplighterReward();
         claimSideBossReward();
         if (currentStage == STAGE_TUTORIAL) {
@@ -752,6 +786,7 @@ public class Main extends ApplicationAdapter {
     }
     private void awardGold(int amount){
         if(amount<=0)return;
+        playAudio(GameAudio.Cue.COIN);
         gold+=amount;runGoldEarned+=amount;
         feedback.goldCollected(amount,player.getCenterX(),player.getY()+25);
     }
@@ -848,6 +883,7 @@ public class Main extends ApplicationAdapter {
 
     private void confirmReward() {
         if (!rewardOpen || gameMode != GameMode.PLAYING || !player.isAlive()) return;
+        playAudio(GameAudio.Cue.UI_CONFIRM);
         StageReward.Kind kind = StageReward.Kind.values()[rewardSelection];
         String detail;
         if (kind == StageReward.Kind.REST) {
@@ -991,6 +1027,7 @@ public class Main extends ApplicationAdapter {
     private void finishRun(GameMode result) {
         if (gameMode != GameMode.PLAYING) return;
         boolean cleared = result == GameMode.CLEARED;
+        if(gameAudio!=null){if(cleared)gameAudio.victory();else playAudio(GameAudio.Cue.PLAYER_DOWN);}
         if (cleared) runStats.clearRegion();
         StageCheckpoint savedCheckpoint = checkpoint;
         RunStats savedStats = runStats.copy();
@@ -1055,6 +1092,7 @@ public class Main extends ApplicationAdapter {
     }
 
     private void disposeGameObjects() {
+        if(gameAudio!=null)gameAudio.resetWorld(null);
         goldDrops.clear();
         if(lamplighter!=null){lamplighter.close();lamplighter=null;}
         if(sideBoss!=null){sideBoss.close();sideBoss=null;}
@@ -1202,7 +1240,6 @@ public class Main extends ApplicationAdapter {
                 int dealt = healthBeforeHit - enemy.getHealth();
                 Rectangle enemyBounds = enemy.getBounds();
                 swordImpact(enemyBounds,enemy==trainingTarget&&dealt>0?enemy.getLastHitDamage():dealt,player.isComboFinisher(),enemyBounds.y+enemyBounds.height+14);
-                if (dealt > 0 && feedback.allowImpactSound()) combatHitSound.play(effectiveEffects() * .46f);
                 enemiesHitThisAttack.add(enemy);
 
             }
@@ -1226,7 +1263,6 @@ public class Main extends ApplicationAdapter {
             int dealt = healthBeforeHit - fallenGod.getHealth();
             Rectangle bossBounds = fallenGod.getBounds();
             swordImpact(bossBounds,dealt,player.isComboFinisher(),Math.min(200,bossBounds.y+bossBounds.height+14));
-            if (dealt > 0 && feedback.allowImpactSound()) combatHitSound.play(effectiveEffects() * .46f);
 
             bossHitThisAttack = true;
 
@@ -1266,6 +1302,7 @@ public class Main extends ApplicationAdapter {
             if(dealt>0){
                 Rectangle target=enemy.getBounds();
                 feedback.hit(enemy.getCenterX(),target.y+target.height*.6f,enemy==trainingTarget?enemy.getLastHitDamage():dealt,false,true,target.y+target.height+14);feedback.critical(player.isSkillCritical());
+                audioHit(true,player.isSkillCritical(),true);
             }
             enemiesHitThisSkill.add(enemy);
         }
@@ -1274,7 +1311,7 @@ public class Main extends ApplicationAdapter {
                         : fallenGod.getBounds().x + fallenGod.getBounds().width/2 <= player.getSkillSweepStartX())) {
             int before=fallenGod.getHealth();fallenGod.takeDamage(player.getCurrentSkillDamage());
             int dealt=before-fallenGod.getHealth();Rectangle r=fallenGod.getBounds();
-            feedback.hit(r.x+r.width/2,r.y+r.height*.6f,dealt,false,true,r.y+r.height+14);if(dealt>0)feedback.critical(player.isSkillCritical());
+            feedback.hit(r.x+r.width/2,r.y+r.height*.6f,dealt,false,true,r.y+r.height+14);if(dealt>0){feedback.critical(player.isSkillCritical());audioHit(true,player.isSkillCritical(),true);}
             bossHitThisSkill = true;
         }
     }
@@ -1289,7 +1326,7 @@ public class Main extends ApplicationAdapter {
         Rectangle r=lamplighter.boss.body;
         if(sword)swordImpact(r,dealt,heavy,r.y+r.height+14);
         else {feedback.hit(r.x+r.width/2,r.y+65,dealt,false,heavy,r.y+r.height+14);if(dealt>0)feedback.critical(player.isSkillCritical());}
-        if(combatHitSound!=null&&feedback.allowImpactSound())combatHitSound.play(effectiveEffects()*.55f);
+        if(!sword&&dealt>0)audioHit(true,player.isSkillCritical(),heavy);
     }
 
     private void sideBossImpact(int dealt){
@@ -1302,9 +1339,10 @@ public class Main extends ApplicationAdapter {
         Rectangle r=sideBoss.boss.body;
         if(sword)swordImpact(r,dealt,heavy,r.y+r.height+14);
         else {feedback.hit(r.x+r.width/2,r.y+65,dealt,false,heavy,r.y+r.height+14);if(dealt>0)feedback.critical(player.isSkillCritical());}
-        if(combatHitSound!=null&&feedback.allowImpactSound())combatHitSound.play(effectiveEffects()*.55f);
+        if(!sword&&dealt>0)audioHit(true,player.isSkillCritical(),heavy);
     }
     private void swordImpact(Rectangle target,int dealt,boolean heavy,float labelY){
+        if(dealt>0)audioHit(false,player.isAttackCritical(),heavy);
         Rectangle blade=player.getAttackBounds();
         float x=(Math.max(blade.x,target.x)+Math.min(blade.x+blade.width,target.x+target.width))*.5f;
         float y=(Math.max(blade.y,target.y)+Math.min(blade.y+blade.height,target.y+target.height))*.5f;
@@ -1729,6 +1767,7 @@ public class Main extends ApplicationAdapter {
         }
 
         if (gold < price) {
+            playAudio(GameAudio.Cue.DENY);
 
             shopMessageSuccess = false;
             shopLastPurchase = -1;
@@ -1776,6 +1815,7 @@ public class Main extends ApplicationAdapter {
         }
 
         shopMessageSuccess = true;
+        playAudio(GameAudio.Cue.PURCHASE);
         shopLastPurchase = row;
         showShopMessage(new String[]{"공격력을 강화했습니다.", "체력을 강화했습니다.",
                 "회복 포션을 구매했습니다.", "공격력 포션을 구매했습니다.","신속 포션을 구매했습니다."}[row]);
@@ -1791,12 +1831,14 @@ public class Main extends ApplicationAdapter {
         if (player.heal(GameBalance.healing(player.getMaxHealth()))) {
             healPotions--;
             feedback.action(KeyBindings.Action.HEAL);player.showHealingAura();
+            playAudio(GameAudio.Cue.HEAL);
             runStats.potion();
             showInventoryMessage("회복량: " + (player.getHealth() - before) + " 체력", true);
         } else showInventoryMessage("체력이 가득 차 있습니다. 포션은 소비되지 않았습니다.", false);
     }
 
     private void showInventoryMessage(String message, boolean success) {
+        if(!success)playAudio(GameAudio.Cue.DENY);
         inventoryMessage = message;
         inventoryMessageSuccess = success;
         inventoryMessageTimer = 3f;
@@ -1806,6 +1848,7 @@ public class Main extends ApplicationAdapter {
         if(speedPotions<=0){showInventoryMessage("신속 포션이 없습니다.",false);return;}
         if(!player.isAlive())return;
         speedPotions--;runStats.potion();player.drinkHastePotion();feedback.action(KeyBindings.Action.HASTE);
+        playAudio(GameAudio.Cue.HASTE);
         showInventoryMessage("이동속도 +50% / "+(int)GameBalance.HASTE_DURATION+"초",true);
     }
     private void useAttackPotion() {
@@ -1816,6 +1859,7 @@ public class Main extends ApplicationAdapter {
             runStats.potion();
             player.drinkAttackPotion();
             feedback.action(KeyBindings.Action.POWER);
+            playAudio(GameAudio.Cue.POWER);
             showInventoryMessage("공격력 +100% / 지속 시간 "
                     + (int)GameBalance.POWER_DURATION + "초", true);
         }
@@ -1955,6 +1999,7 @@ public class Main extends ApplicationAdapter {
         if(option==GameSettings.Option.WINDOW_SIZE&&options.on(GameSettings.Option.FULLSCREEN)){settingsView.message="창 크기는 창 모드에서 바꿀 수 있습니다.";return;}
         options.change(option,direction);
         applySettings(option.tab==1&&option.ordinal()<=GameSettings.Option.FPS_LIMIT.ordinal());
+        playAudio(GameAudio.Cue.UI_STEP);
         saveSettings();
         settingsView.message=displayChangeFailed?"화면 모드를 변경하지 못했습니다.":option.title+" · "+options.label(option)+" (저장됨)";
     }
@@ -2028,6 +2073,7 @@ public class Main extends ApplicationAdapter {
     }
 
     private void applyLobbyAction(int row){
+        playAudio(GameAudio.Cue.UI_CONFIRM);
         if(row==0)restartGame();
         else if(row==1)menuPage=MenuPage.STAGE_SELECT;
         else if(row==2) { onlineFromResult=false; onlineScreen.openRanking(online,1); menuPage=MenuPage.ONLINE; }
@@ -2229,7 +2275,10 @@ public class Main extends ApplicationAdapter {
         return !focused&&options.on(GameSettings.Option.BLUR_MUTE)?0:effectsVolume*options.volume(GameSettings.Option.MASTER);
     }
     private void applyMusicVolume(){
-        if(backgroundMusic!=null)backgroundMusic.setVolume(musicMuted||!focused&&options.on(GameSettings.Option.BLUR_MUTE)?0:musicVolume*options.volume(GameSettings.Option.MASTER));
+        float volume=musicMuted||!focused&&options.on(GameSettings.Option.BLUR_MUTE)?0:musicVolume*options.volume(GameSettings.Option.MASTER);
+        if(backgroundMusic!=null)backgroundMusic.setVolume(volume*(float)Math.cos(bossMusicMix*Math.PI/2));
+        if(bossMusic!=null)bossMusic.setVolume(volume*(float)Math.sin(bossMusicMix*Math.PI/2));
+        if(gameAudio!=null)gameAudio.effects(effectiveEffects());
     }
     private void saveSettings(){
         options.set(GameSettings.Option.MUSIC,Math.round(musicVolume*100));options.set(GameSettings.Option.EFFECTS,Math.round(effectsVolume*100));
@@ -2238,6 +2287,7 @@ public class Main extends ApplicationAdapter {
     }
     public void focusChanged(boolean hasFocus){
         focused=hasFocus;applyMusicVolume();
+        if(!hasFocus&&gameAudio!=null)gameAudio.stopCharge();
         if(!hasFocus&&gameMode==GameMode.PLAYING&&player!=null){
             player.clearActionInput();cameraLook.cancelHold();
             if(options.on(GameSettings.Option.AUTO_PAUSE))pauseGame();
@@ -2340,8 +2390,8 @@ public class Main extends ApplicationAdapter {
         resultView.dispose();
         pauseView.dispose();
         stageTransition.dispose();
-        if (combatHitSound != null) combatHitSound.dispose();
-        if (playerHurtSound != null) playerHurtSound.dispose();
+        if(gameAudio!=null)gameAudio.dispose();
+        if(bossMusic!=null){bossMusic.stop();bossMusic.dispose();}
 
         if (backgroundMusic != null) {
 
