@@ -25,15 +25,10 @@ public class RecordService {
     private final TransactionTemplate transaction;
     private final SecureRandom random = new SecureRandom();
     private static final String RANKED = """
-        WITH best AS (
-            SELECT id, player_id, initials, duration_ms, damage_taken, created_at,
-                ROW_NUMBER() OVER (PARTITION BY player_id
-                    ORDER BY duration_ms, damage_taken, created_at, id) AS personal_row
-            FROM game_runs WHERE rules_version = ? AND start_stage = ? AND published = TRUE
-        ), ranked AS (
+        WITH ranked AS (
             SELECT player_id, initials, duration_ms, damage_taken,
                 ROW_NUMBER() OVER (ORDER BY duration_ms, damage_taken, created_at, id) AS place
-            FROM best WHERE personal_row = 1
+            FROM game_runs WHERE rules_version = ? AND start_stage = ? AND published = TRUE
         )
         """;
 
@@ -129,7 +124,7 @@ public class RecordService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "잘못된 랭킹 조회 조건입니다.");
         List<Entry> top = db.query(RANKED + "SELECT * FROM ranked ORDER BY place LIMIT ?", (rs, i) ->
                 new Entry(rs.getInt("place"), rs.getString("player_id"), rs.getString("initials"), rs.getLong("duration_ms"), rs.getInt("damage_taken")), rulesVersion, startStage, limit);
-        List<Entry> own = playerId == null ? List.of() : db.query(RANKED + "SELECT * FROM ranked WHERE player_id = ?", (rs, i) ->
+        List<Entry> own = playerId == null ? List.of() : db.query(RANKED + "SELECT * FROM ranked WHERE player_id = ? ORDER BY place LIMIT 1", (rs, i) ->
                 new Entry(rs.getInt("place"), rs.getString("player_id"), rs.getString("initials"), rs.getLong("duration_ms"), rs.getInt("damage_taken")), rulesVersion, startStage, playerId);
         return new Board(List.copyOf(top), own.isEmpty() ? null : own.get(0));
     }

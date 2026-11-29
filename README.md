@@ -10,6 +10,8 @@ Java 17 이상 / libGDX 데스크톱 2D 액션 탐색 게임.
 
 ## 실행
 
+2026-11-29 수정본에서는 전체·배경·효과 음량을 5%씩 조절하고, 화면 탭에서 창 비활성화·최소화 자동 일시정지를 선택합니다. 새 전투·이동·아이템·위험 예고 효과음과 보스 음악은 docs/AUDIO_1129.md를 참고하세요.
+
 Java를 포함한 **Windows 실행 ZIP**은 전체 압축을 해제해 사용합니다. 팀원은 `PLAY.cmd`를 실행해 호스트가 전달한 주소를 입력합니다. 호스트는 `SERVER.cmd`와 `TUNNEL.cmd`, 본인 게임은 `PLAY_HOST.cmd`로 실행합니다. 실행본의 폴더와 파일을 함께 보관하며 Java·Eclipse·Gradle 설치는 필요하지 않습니다. `BUILD_PORTABLE.cmd`로 `build/portable`에 실행 ZIP을 만들 수 있습니다.
 
 개발 소스에서는 `PLAY.cmd` / `gradlew.bat lwjgl3:lanRun`이 팀원용 연결 창을 열고, `PLAY_HOST.cmd` / `gradlew.bat lwjgl3:run`이 로컬 서버에 바로 연결합니다. IntelliJ의 `Lwjgl3Launcher`도 호스트용이며, 팀원은 `LanLauncher` 또는 Gradle의 `lanRun`을 실행합니다. Eclipse에서는 Gradle 프로젝트로 가져와 같은 작업을 실행합니다.

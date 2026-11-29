@@ -1,0 +1,314 @@
+{
+  "author": "Deadlight project — original procedural synthesis",
+  "sampleRate": 44100,
+  "format": "PCM signed 16-bit WAV",
+  "seed": "0xdead1129",
+  "assets": [
+    {
+      "file": "audio/added/swing-light.wav",
+      "seconds": 0.26,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.1484241330979194,
+      "dc": 0.00032443162248617277,
+      "loop": false
+    },
+    {
+      "file": "audio/added/swing-heavy.wav",
+      "seconds": 0.38,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.13553786719453725,
+      "dc": 0.000010948945197729236,
+      "loop": false
+    },
+    {
+      "file": "audio/added/hit-metal.wav",
+      "seconds": 0.3,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.08910783842638942,
+      "dc": -0.000025643617486182776,
+      "loop": false
+    },
+    {
+      "file": "audio/added/thrust-hit.wav",
+      "seconds": 0.37,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.1039943575376954,
+      "dc": -0.00018138758961772425,
+      "loop": false
+    },
+    {
+      "file": "audio/added/critical.wav",
+      "seconds": 0.42,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.09831158145554364,
+      "dc": -0.000016326250214470273,
+      "loop": false
+    },
+    {
+      "file": "audio/added/thrust.wav",
+      "seconds": 0.4,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11250545927188674,
+      "dc": 0.00008509376077665846,
+      "loop": false
+    },
+    {
+      "file": "audio/added/ranged-shot.wav",
+      "seconds": 0.24,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10780134763999887,
+      "dc": 0.0000018748943478138548,
+      "loop": false
+    },
+    {
+      "file": "audio/added/charge-loop.wav",
+      "seconds": 0.8,
+      "channels": 1,
+      "peak": 0.6,
+      "rms": 0.32799595623413325,
+      "dc": 9.122934361841974e-18,
+      "loop": true
+    },
+    {
+      "file": "audio/added/skill-ready.wav",
+      "seconds": 0.68,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.14259184788696527,
+      "dc": -0.00001831626405815451,
+      "loop": false
+    },
+    {
+      "file": "audio/added/jump.wav",
+      "seconds": 0.2,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11912449001153969,
+      "dc": 0.00048321951137254523,
+      "loop": false
+    },
+    {
+      "file": "audio/added/dash.wav",
+      "seconds": 0.25,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11862271801103144,
+      "dc": -0.00014197053676839785,
+      "loop": false
+    },
+    {
+      "file": "audio/added/land.wav",
+      "seconds": 0.3,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.15475777071195426,
+      "dc": 0.00019647166273287832,
+      "loop": false
+    },
+    {
+      "file": "audio/added/step-a.wav",
+      "seconds": 0.17,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11677964228251919,
+      "dc": 0.002341040246895866,
+      "loop": false
+    },
+    {
+      "file": "audio/added/step-b.wav",
+      "seconds": 0.17,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10299824196243049,
+      "dc": -0.00010680322275342988,
+      "loop": false
+    },
+    {
+      "file": "audio/added/potion-heal.wav",
+      "seconds": 0.85,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11601125458857586,
+      "dc": 0.000025281054899833524,
+      "loop": false
+    },
+    {
+      "file": "audio/added/potion-power.wav",
+      "seconds": 0.85,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10681007251508366,
+      "dc": 0.00010819509134859778,
+      "loop": false
+    },
+    {
+      "file": "audio/added/potion-haste.wav",
+      "seconds": 0.8,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10726194633482106,
+      "dc": 0.000038845378760373215,
+      "loop": false
+    },
+    {
+      "file": "audio/added/buff-end.wav",
+      "seconds": 0.46,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.12040062973793997,
+      "dc": 0.00006765343480320667,
+      "loop": false
+    },
+    {
+      "file": "audio/added/coin.wav",
+      "seconds": 0.38,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.12595978060339386,
+      "dc": -1.9620552251751033e-7,
+      "loop": false
+    },
+    {
+      "file": "audio/added/purchase.wav",
+      "seconds": 0.55,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10717315078610903,
+      "dc": 0.000024499586974518314,
+      "loop": false
+    },
+    {
+      "file": "audio/added/deny.wav",
+      "seconds": 0.23,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10089514277814302,
+      "dc": 0.0008432007507573761,
+      "loop": false
+    },
+    {
+      "file": "audio/added/ui-step.wav",
+      "seconds": 0.12,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.08779496602145903,
+      "dc": 0.0002935034070344259,
+      "loop": false
+    },
+    {
+      "file": "audio/added/ui-confirm.wav",
+      "seconds": 0.3,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10515156239895751,
+      "dc": -0.00006807602549919826,
+      "loop": false
+    },
+    {
+      "file": "audio/added/enemy-warning.wav",
+      "seconds": 0.33,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.09811878943612942,
+      "dc": 0.00005458651541482909,
+      "loop": false
+    },
+    {
+      "file": "audio/added/boss-warning.wav",
+      "seconds": 0.56,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.17060057093368255,
+      "dc": -0.0001861318379566605,
+      "loop": false
+    },
+    {
+      "file": "audio/added/jet-warning.wav",
+      "seconds": 0.45,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.13826861581705285,
+      "dc": -0.00002511738418416407,
+      "loop": false
+    },
+    {
+      "file": "audio/added/jet-fire.wav",
+      "seconds": 0.65,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.13167271481788337,
+      "dc": -0.000016862338153542828,
+      "loop": false
+    },
+    {
+      "file": "audio/added/crumble.wav",
+      "seconds": 0.55,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11409377031100118,
+      "dc": 0.0004686355302835596,
+      "loop": false
+    },
+    {
+      "file": "audio/added/enemy-down.wav",
+      "seconds": 0.5,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.14737924522253923,
+      "dc": -0.00012733959791649284,
+      "loop": false
+    },
+    {
+      "file": "audio/added/player-hurt.wav",
+      "seconds": 0.52,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.15984575605121334,
+      "dc": 0.0006643009481433267,
+      "loop": false
+    },
+    {
+      "file": "audio/added/boss-down.wav",
+      "seconds": 2.4,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.11156438793512534,
+      "dc": -0.00002710474473610635,
+      "loop": false
+    },
+    {
+      "file": "audio/added/player-down.wav",
+      "seconds": 1.4,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.10772816408388473,
+      "dc": -0.00005319908063812358,
+      "loop": false
+    },
+    {
+      "file": "audio/added/supply.wav",
+      "seconds": 0.48,
+      "channels": 1,
+      "peak": 0.76,
+      "rms": 0.12155115948370254,
+      "dc": 0.00023807734257774547,
+      "loop": false
+    },
+    {
+      "file": "music/boss_ritual.wav",
+      "seconds": 24,
+      "channels": 2,
+      "peak": 0.64,
+      "rms": 0.12436966387412676,
+      "dc": 0.001404253488333771,
+      "loop": true
+    }
+  ]
+}

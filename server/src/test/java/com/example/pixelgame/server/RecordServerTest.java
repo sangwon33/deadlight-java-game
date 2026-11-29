@@ -78,20 +78,32 @@ class RecordServerTest {
         assertNotEquals(user.accessToken(),db.queryForObject("SELECT token_hash FROM players WHERE id = ?",String.class,user.playerId()));
     }
 
-    @Test @Order(2) void twoUsersShareRankingButOnlyTheirBestRunAppears() throws Exception {
+    @Test @Order(2) void everyPublishedRunRanksEvenForTheSamePlayer() throws Exception {
         PlayerCredentials a=service.register(),b=service.register();
-        service.submit(a.playerId(),run(101,1,30000,0,0,0,true));
-        service.submit(b.playerId(),run(101,1,20000,0,0,0,true));
-        service.submit(a.playerId(),run(101,1,15000,0,0,0,true));
+        RunSubmission old=run(101,1,89000,0,0,0,true).publishAs("OLD");
+        service.submit(a.playerId(),old);
+        service.submit(b.playerId(),run(101,1,88500,0,0,0,true).publishAs("MID"));
+        service.submit(a.playerId(),run(101,1,88000,0,0,0,true).publishAs("NEW"));
+        service.submit(a.playerId(),run(101,1,90000,0,0,0,true).publishAs("SLO"));
+        service.submit(a.playerId(),run(101,1,87000,0,0,0,false));
+        assertTrue(service.submit(a.playerId(),old).duplicate());
         Board board=service.leaderboard(a.playerId(),101,1,10);
-        assertEquals(2,board.entries().size());
+        assertEquals(4,board.entries().size());
+        assertEquals(List.of(88000L,88500L,89000L,90000L),board.entries().stream().map(Entry::durationMillis).toList());
+        assertEquals(List.of("NEW","MID","OLD","SLO"),board.entries().stream().map(Entry::initials).toList());
+        assertEquals(List.of(1,2,3,4),board.entries().stream().map(Entry::rank).toList());
         assertEquals(a.playerId(),board.entries().get(0).playerId());
         assertEquals(b.playerId(),board.entries().get(1).playerId());
-        assertEquals(15000,board.personalBest().durationMillis());
+        assertEquals(a.playerId(),board.entries().get(2).playerId());
+        assertEquals(88000,board.personalBest().durationMillis());
+        assertEquals(1,board.personalBest().rank());
+        assertEquals(2,service.leaderboard(b.playerId(),101,1,10).personalBest().rank());
+        assertNull(service.leaderboard(null,101,1,10).personalBest());
         var response=request("GET","/api/leaderboard?rulesVersion=101&startStage=1",b,null);
         assertEquals(200,response.statusCode());
-        assertTrue(response.body().contains(a.playerId()));
-        assertTrue(response.body().contains(b.playerId()));
+        assertTrue(response.body().contains("\"OLD\""));
+        assertTrue(response.body().contains("\"NEW\""));
+        assertTrue(response.body().contains("\"SLO\""));
     }
 
     @Test @Order(3) void privateClearAwardsGoalsAndPublishingIsIdempotent() throws Exception {
@@ -150,5 +162,32 @@ class RecordServerTest {
         assertEquals(persisted.playerId(),service.authenticate("Bearer "+persisted.accessToken()));
         assertEquals(4,service.achievements(persisted.playerId()).stream().filter(Achievement::unlocked).count());
         assertNotNull(service.leaderboard(persisted.playerId(),102,1,10).personalBest());
+        assertEquals(List.of(88000L,88500L,89000L,90000L),service.leaderboard(null,101,1,10).entries().stream().map(Entry::durationMillis).toList());
+    }
+
+    @Test @Order(9) void personalBestIsAvailableOutsideTheTopTen() {
+        PlayerCredentials a=service.register(),b=service.register();
+        service.submit(a.playerId(),run(107,1,90000,0,0,0,true));
+        service.submit(a.playerId(),run(107,1,89000,0,0,0,true).publishAs("OWN"));
+        for(int i=0;i<12;i++)service.submit(b.playerId(),run(107,1,10000+i*1000,0,0,0,true));
+        Board board=service.leaderboard(a.playerId(),107,1,10);
+        assertEquals(10,board.entries().size());
+        assertTrue(board.entries().stream().allMatch(entry->entry.playerId().equals(b.playerId())));
+        assertEquals(13,board.personalBest().rank());
+        assertEquals(89000,board.personalBest().durationMillis());
+        assertEquals("OWN",board.personalBest().initials());
+        assertEquals(3,service.leaderboard(a.playerId(),107,1,3).entries().size());
+    }
+
+    @Test @Order(10) void equalTimesFromDifferentRunsRemainSeparateAndStable() {
+        PlayerCredentials user=service.register();
+        service.submit(user.playerId(),run(108,1,88000,0,0,0,true).publishAs("AAA"));
+        service.submit(user.playerId(),run(108,1,88000,0,0,0,true).publishAs("BBB"));
+        Board board=service.leaderboard(user.playerId(),108,1,10);
+        assertEquals(2,board.entries().size());
+        assertEquals(java.util.Set.of("AAA","BBB"),new java.util.HashSet<>(board.entries().stream().map(Entry::initials).toList()));
+        assertEquals(List.of(1,2),board.entries().stream().map(Entry::rank).toList());
+        assertEquals(board.entries().get(0),board.personalBest());
+        assertEquals(board,service.leaderboard(user.playerId(),108,1,10));
     }
 }
