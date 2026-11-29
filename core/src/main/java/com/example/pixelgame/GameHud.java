@@ -60,6 +60,16 @@ final class GameHud implements Disposable {
         ui.rect(b,x-4.5f,y-4.8f-pressed,2.8f,9.6f,UiTheme.TEXT,1);
         ui.rect(b,x+1.7f,y-4.8f-pressed,2.8f,9.6f,UiTheme.TEXT,1);
     }
+    void drawTime(SpriteBatch b,BitmapFont f,float left,float seconds){
+        float x=left+494,y=332;
+        ui.rect(b,x,y,98,20,HUD_DARK,.78f);
+        ui.line(b,x+5,y,x+93,y,.6f,UiTheme.BORDER,.8f);
+        float cx=x+11,cy=y+10;
+        arc(b,cx,cy,4.7f,0,360,.8f,UiTheme.MUTED,.95f);
+        ui.line(b,cx,cy,cx,cy+2.8f,.8f,UiTheme.MUTED,1);
+        ui.line(b,cx,cy,cx+2.2f,cy-1,.8f,UiTheme.MUTED,1);
+        ui.label(b,f,JourneyView.time(seconds),new Rectangle(x+23,y,70,20),.62f,UiTheme.TEXT,Align.right);
+    }
     void draw(SpriteBatch b,BitmapFont f,float left,Player p,float trail,int heals,int powers,int speeds,int gold,Texture heal,Texture power,Texture coin,Texture haste){
         ui.verticalFade(b,left,286,640,74,UiTheme.SURFACE,0,.76f);
         healthBar(b,f,left,p,trail);

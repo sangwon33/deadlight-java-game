@@ -1911,6 +1911,7 @@ public class Main extends ApplicationAdapter {
                 isMouseInside(GameHud.inventoryBounds(screenLeft())),Gdx.input.isButtonPressed(Input.Buttons.LEFT),actionHover);
         gameHud.draw(spriteBatch, uiFont, screenLeft(), player, feedback.trailRatio(),
                 healPotions, attackPotions,speedPotions, gold, healPotionIcon, attackPotionIcon, goldIcon,speedPotionIcon);
+        if(currentStage!=STAGE_TUTORIAL)gameHud.drawTime(spriteBatch,uiFont,screenLeft(),runStats.seconds);
         gameHud.drawBoss(spriteBatch, uiFont, screenLeft(), fallenGod);
         if(lamplighter!=null)lamplighter.drawHud(spriteBatch,uiTheme,uiFont,screenLeft());
         if(sideBoss!=null)sideBoss.drawHud(spriteBatch,uiTheme,uiFont,screenLeft());
