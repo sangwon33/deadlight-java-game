@@ -25,6 +25,6 @@ final class InventoryView {
                 InputKeycap.draw(b,ui,f,key,new Rectangle(button.x+button.width-keyWidth-5,button.y+5,keyWidth,18),true);
             }
         }
-        ui.text(b,f,message.isEmpty()?"포션 단축키로 사용 · I / Esc 닫기":message,left+118,70,.59f,message.isEmpty()?UiTheme.MUTED:success?UiTheme.SUCCESS:Color.SALMON,400);
+        ui.text(b,f,message.isEmpty()?"포션 단축키로 사용 · "+KeyBindings.name(KeyBindings.Action.INVENTORY)+" / Esc 닫기":message,left+118,70,.59f,message.isEmpty()?UiTheme.MUTED:success?UiTheme.SUCCESS:Color.SALMON,400);
     }
 }
