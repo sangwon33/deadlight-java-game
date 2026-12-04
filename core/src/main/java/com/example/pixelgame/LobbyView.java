@@ -15,7 +15,7 @@ final class LobbyView {
         ui.ornament(b,left+162,261,220);
         ui.centered(b,f,"잊힌 길 끝에서, 마지막 빛을 찾아.",new Rectangle(left+36,234,252,18),.52f,UiTheme.MUTED);
         for(int i=0;i<4;i++)ui.menuChoice(b,f,bounds(left,i),CHOICES[i],i==selected,pressed,i==0?.98f:.83f);
-        ui.centered(b,f,"↑ ↓ 선택     Enter 결정     마우스 클릭",new Rectangle(left+25,57,274,17),.47f,UiTheme.MUTED);
+        ui.centered(b,f,"↑↓ / W·S 선택   Enter 결정   마우스 클릭",new Rectangle(left+25,57,274,17),.47f,UiTheme.MUTED);
         ui.ornament(b,left+162,50,150);
         String value=record.exists()?"최고 "+JourneyView.time(record.bestSeconds())+"   ·   "+record.clears()+"회 클리어":"아직 기록되지 않은 여정";
         ui.centered(b,f,value,new Rectangle(left+26,22,272,18),.5f,UiTheme.MUTED);
