@@ -35,13 +35,13 @@ class GameClientIntegrationTest {
                     records.submit(identity.playerId(),run); records.submit(identity.playerId(),run);
                     records.submit(other.playerId(),new com.example.pixelgame.online.OnlineContract.RunSubmission(java.util.UUID.randomUUID().toString(),"TWO",11,1,4,true,9800,1,1,1,false,true));
                     assertEquals(2,records.leaderboard(identity.playerId(),11,1,10).personalBest().rank());
-                    assertEquals(4,records.achievements(identity.playerId()).stream().filter(x->x.unlocked()).count());
+                    assertEquals(5,records.achievements(identity.playerId()).stream().filter(x->x.unlocked()).count());
                 }
                 try(var restarted=postgres(scoped,user,password)) {
                     var records=restarted.getBean(com.example.pixelgame.server.RecordService.class);
                     assertEquals(identity.playerId(),records.authenticate("Bearer "+identity.accessToken()));
                     assertEquals(2,records.leaderboard(identity.playerId(),11,1,10).entries().size());
-                    assertEquals(4,records.achievements(identity.playerId()).stream().filter(x->x.unlocked()).count());
+                    assertEquals(5,records.achievements(identity.playerId()).stream().filter(x->x.unlocked()).count());
                 }
             } finally {
                 try(var stmt=connection.createStatement()) { stmt.execute("DROP SCHEMA "+schema+" CASCADE"); }

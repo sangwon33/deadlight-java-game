@@ -110,7 +110,7 @@ class RecordServerTest {
         persisted=service.register();
         RunSubmission clear=run(102,1,15000,0,0,0,false);
         SubmissionResult first=service.submit(persisted.playerId(),clear);
-        assertEquals(4,first.newlyUnlocked().size());
+        assertEquals(5,first.newlyUnlocked().size());
         assertTrue(service.leaderboard(persisted.playerId(),102,1,10).entries().isEmpty());
         var published=request("POST","/api/runs",persisted,json(clear.publishAs("ABC")));
         assertEquals(200,published.statusCode());
@@ -120,7 +120,7 @@ class RecordServerTest {
         assertTrue(service.submit(persisted.playerId(),clear).published());
         assertEquals("ABC",service.leaderboard(persisted.playerId(),102,1,10).personalBest().initials());
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM game_runs WHERE id = ?",Integer.class,clear.runId()));
-        assertEquals(4,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,persisted.playerId()));
+        assertEquals(5,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,persisted.playerId()));
         RunSubmission changed=new RunSubmission(clear.runId(),"ABC",102,1,4,true,14000,0,0,0,false,true);
         assertEquals(409,request("POST","/api/runs",persisted,json(changed)).statusCode());
     }
@@ -133,7 +133,7 @@ class RecordServerTest {
         assertTrue(service.leaderboard(user.playerId(),104,2,10).entries().isEmpty());
         assertEquals(1,service.leaderboard(user.playerId(),103,2,10).entries().size());
         var result=service.submit(user.playerId(),run(103,1,20000,20,1,1,true));
-        assertEquals(List.of("FIRST_CLEAR"),result.newlyUnlocked());
+        assertEquals(List.of("FIRST_CLEAR","SPEED_CLEAR"),result.newlyUnlocked());
     }
 
     @Test @Order(5) void invalidAndAssistedRunsAreRejected() throws Exception {
@@ -154,13 +154,13 @@ class RecordServerTest {
             for(var future:pool.invokeAll(tasks)) assertTrue(future.get().published());
         } finally { pool.shutdownNow(); }
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM game_runs WHERE id = ?",Integer.class,clear.runId()));
-        assertEquals(4,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,user.playerId()));
+        assertEquals(5,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,user.playerId()));
     }
 
     @Test @Order(7) void recordsAndPlayerIdentitySurviveServerRestart() {
         context.close(); start();
         assertEquals(persisted.playerId(),service.authenticate("Bearer "+persisted.accessToken()));
-        assertEquals(4,service.achievements(persisted.playerId()).stream().filter(Achievement::unlocked).count());
+        assertEquals(5,service.achievements(persisted.playerId()).stream().filter(Achievement::unlocked).count());
         assertNotNull(service.leaderboard(persisted.playerId(),102,1,10).personalBest());
         assertEquals(List.of(88000L,88500L,89000L,90000L),service.leaderboard(null,101,1,10).entries().stream().map(Entry::durationMillis).toList());
     }
@@ -189,5 +189,57 @@ class RecordServerTest {
         assertEquals(List.of(1,2),board.entries().stream().map(Entry::rank).toList());
         assertEquals(board.entries().get(0),board.personalBest());
         assertEquals(board,service.leaderboard(user.playerId(),108,1,10));
+    }
+
+    @Test @Order(11) void speedClearIncludesExactlyTwoMinutesButNotOneTenthOver() {
+        PlayerCredentials user=service.register();
+        var slow=service.submit(user.playerId(),run(109,1,120100,1,1,1,false));
+        assertEquals(List.of("FIRST_CLEAR"),slow.newlyUnlocked());
+        RunSubmission exact=run(109,1,120000,1,1,1,false);
+        assertEquals(List.of("SPEED_CLEAR"),service.submit(user.playerId(),exact).newlyUnlocked());
+        assertTrue(service.submit(user.playerId(),exact.publishAs("SPD")).newlyUnlocked().isEmpty());
+        assertFalse(service.achievements(user.playerId()).stream().filter(a->a.id().equals("THREE_CLEARS")).findFirst().orElseThrow().unlocked());
+    }
+
+    @Test @Order(12) void threeClearsCountDistinctCampaignsAcrossVersionsAndPublicationStates() throws Exception {
+        PlayerCredentials user=service.register();
+        service.submit(user.playerId(),run(110,2,180000,1,1,1,true));
+        RunSubmission first=run(110,1,180000,1,1,1,false);
+        service.submit(user.playerId(),first);
+        service.submit(user.playerId(),first);
+        service.submit(user.playerId(),first.publishAs("ONE"));
+        assertTrue(service.submit(user.playerId(),run(111,1,190000,1,1,1,false)).newlyUnlocked().isEmpty());
+        RunSubmission third=run(112,1,200000,1,1,1,true);
+        var pool=Executors.newFixedThreadPool(4);
+        int awards=0;
+        try {
+            var tasks=java.util.stream.IntStream.range(0,8).<Callable<SubmissionResult>>mapToObj(i->()->service.submit(user.playerId(),third)).toList();
+            for(var future:pool.invokeAll(tasks)) awards+=future.get().newlyUnlocked().contains("THREE_CLEARS")?1:0;
+        } finally { pool.shutdownNow(); }
+        assertEquals(1,awards);
+        assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM game_runs WHERE player_id = ? AND start_stage = 1",Integer.class,user.playerId()));
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ? AND achievement_id = 'THREE_CLEARS'",Integer.class,user.playerId()));
+        assertTrue(service.submit(user.playerId(),third).newlyUnlocked().isEmpty());
+    }
+
+    @Test @Order(13) void oldRecordsBackfillNewGoalsWithoutChangingExistingAchievementsAndSurviveRestart() throws Exception {
+        PlayerCredentials user=service.register();
+        for(int i=1;i<=3;i++) db.update("INSERT INTO game_runs(id,player_id,initials,rules_version,start_stage,duration_ms,damage_taken,potions_used,retries,published,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                UUID.randomUUID().toString(),user.playerId(),"OLD",11,1,i==1?120000:180000,1,1,1,false,i*1000L);
+        db.update("INSERT INTO player_achievements(player_id,achievement_id,unlocked_at) VALUES (?,?,?)",user.playerId(),"FIRST_CLEAR",500L);
+        var response=request("GET","/api/achievements",user,null);
+        assertEquals(200,response.statusCode());
+        assertTrue(response.body().contains("SPEED_CLEAR"));
+        assertTrue(response.body().contains("THREE_CLEARS"));
+        var earned=service.achievements(user.playerId());
+        assertEquals(6,earned.size());
+        assertEquals(3,earned.stream().filter(Achievement::unlocked).count());
+        assertEquals("1970-01-01T00:00:01Z",earned.stream().filter(a->a.id().equals("SPEED_CLEAR")).findFirst().orElseThrow().unlockedAt());
+        assertEquals("1970-01-01T00:00:03Z",earned.stream().filter(a->a.id().equals("THREE_CLEARS")).findFirst().orElseThrow().unlockedAt());
+        assertEquals(500L,db.queryForObject("SELECT unlocked_at FROM player_achievements WHERE player_id = ? AND achievement_id = 'FIRST_CLEAR'",Long.class,user.playerId()));
+        context.close(); start();
+        assertEquals(earned,service.achievements(user.playerId()));
+        assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM game_runs WHERE player_id = ?",Integer.class,user.playerId()));
+        assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,user.playerId()));
     }
 }

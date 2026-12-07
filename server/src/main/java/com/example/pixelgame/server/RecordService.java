@@ -94,18 +94,43 @@ public class RecordService {
                         run.damageTaken(), run.potionsUsed(), run.retries(), run.publish(), System.currentTimeMillis());
             }
             List<String> unlocked = new ArrayList<>();
-            for (Goal goal : Goal.values()) if (goal.earnedBy(run)) {
-                Integer count = db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ? AND achievement_id = ?", Integer.class, playerId, goal.name());
-                if (count == 0) {
-                    db.update("INSERT INTO player_achievements(player_id,achievement_id,unlocked_at) VALUES (?,?,?)", playerId, goal.name(), System.currentTimeMillis());
-                    unlocked.add(goal.name());
-                }
+            for (Goal goal : Goal.values()) if (goal != Goal.SPEED_CLEAR && goal.earnedBy(run)) {
+                if (unlock(playerId, goal, System.currentTimeMillis())) unlocked.add(goal.name());
             }
-            return new SubmissionResult(published, duplicate, achievements(playerId), List.copyOf(unlocked));
+            unlocked.addAll(unlockHistoricalGoals(playerId));
+            return new SubmissionResult(published, duplicate, readAchievements(playerId), List.copyOf(unlocked));
         });
     }
 
     public List<Achievement> achievements(String playerId) {
+        return transaction.execute(status -> {
+            // Use the same player lock as submission so backfill and uploads cannot award twice.
+            db.queryForObject("SELECT id FROM players WHERE id = ? FOR UPDATE", String.class, playerId);
+            unlockHistoricalGoals(playerId);
+            return readAchievements(playerId);
+        });
+    }
+
+    private boolean unlock(String playerId, Goal goal, long unlockedAt) {
+        Integer count = db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ? AND achievement_id = ?", Integer.class, playerId, goal.name());
+        if (count != 0) return false;
+        db.update("INSERT INTO player_achievements(player_id,achievement_id,unlocked_at) VALUES (?,?,?)", playerId, goal.name(), unlockedAt);
+        return true;
+    }
+
+    /** Existing validated campaign rows also count, including private clears and other rule versions. */
+    private List<String> unlockHistoricalGoals(String playerId) {
+        List<String> unlocked = new ArrayList<>();
+        Long speedAt = db.queryForObject("SELECT MIN(created_at) FROM game_runs WHERE player_id = ? AND start_stage = 1 AND duration_ms <= ?",
+                Long.class, playerId, Goal.SPEED_CLEAR_MILLIS);
+        if (speedAt != null && unlock(playerId, Goal.SPEED_CLEAR, speedAt)) unlocked.add(Goal.SPEED_CLEAR.name());
+        List<Long> thirdClear = db.query("SELECT created_at FROM game_runs WHERE player_id = ? AND start_stage = 1 ORDER BY created_at, id LIMIT 1 OFFSET ?",
+                (rs, row) -> rs.getLong(1), playerId, Goal.CAMPAIGN_CLEAR_TARGET - 1);
+        if (!thirdClear.isEmpty() && unlock(playerId, Goal.THREE_CLEARS, thirdClear.get(0))) unlocked.add(Goal.THREE_CLEARS.name());
+        return unlocked;
+    }
+
+    private List<Achievement> readAchievements(String playerId) {
         Map<String,Long> dates = new java.util.HashMap<>();
         db.query("SELECT achievement_id,unlocked_at FROM player_achievements WHERE player_id = ?", rs -> {
             dates.put(rs.getString(1), rs.getLong(2));

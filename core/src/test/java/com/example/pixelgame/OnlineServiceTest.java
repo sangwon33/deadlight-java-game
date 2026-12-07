@@ -110,6 +110,18 @@ class OnlineServiceTest {
         assertEquals("13:22.8",OnlineScreen.time(802800));
     }
 
+    @Test void oldAchievementCacheKeepsUnlockedGoalsAndIncludesNewLockedGoals() {
+        data.put("achievements","[{\"id\":\"FIRST_CLEAR\",\"title\":\"첫 여정의 끝\",\"description\":\"기존 조건\",\"unlocked\":true,\"unlockedAt\":\"2026-11-25T00:00:00Z\"}]");
+        try(var client=new OnlineService("http://localhost:8080",prefs)) {
+            assertEquals(6,client.achievements.size());
+            assertEquals(1,client.achievements.stream().filter(Achievement::unlocked).count());
+            assertEquals("2026-11-25T00:00:00Z",client.achievements.get(0).unlockedAt());
+            assertTrue(client.achievements.stream().anyMatch(a->a.id().equals("SPEED_CLEAR")&&!a.unlocked()));
+            assertTrue(client.achievements.stream().anyMatch(a->a.id().equals("THREE_CLEARS")&&!a.unlocked()));
+            assertTrue(calls.isEmpty());
+        }
+    }
+
     OnlineScreen.Action press(OnlineScreen screen,OnlineService client,int... pressed) {
         keys=java.util.Arrays.stream(pressed).boxed().collect(java.util.stream.Collectors.toSet());
         Viewport viewport=new Viewport() { @Override public Vector2 unproject(Vector2 v) { return v; } };

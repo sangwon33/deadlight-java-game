@@ -364,6 +364,9 @@ final class OnlineService implements AutoCloseable {
         List<Achievement> result = new ArrayList<>();
         for (JsonValue j : values) result.add(new Achievement(j.getString("id"),j.getString("title"),j.getString("description"),
                 j.getBoolean("unlocked"),j.getString("unlockedAt",null)));
+        // Old caches (or an older server) may not contain newly introduced goals.
+        for (Goal goal : Goal.values()) if (result.stream().noneMatch(a -> a.id().equals(goal.name())))
+            result.add(new Achievement(goal.name(),goal.title,goal.description,false,null));
         return List.copyOf(result);
     }
     private static List<Achievement> lockedAchievements() {

@@ -235,20 +235,20 @@ final class OnlineScreen {
 
     private void drawAchievements(SpriteBatch b,BitmapFont f,UiTheme ui,OnlineService online) {
         long count=online.achievements.stream().filter(Achievement::unlocked).count();
-        ui.centered(b,f,"전체 모험의 발자취 · "+count+" / 4",new Rectangle(38,260,364,19),.65f,UiTheme.MUTED);
+        ui.centered(b,f,"전체 모험의 발자취 · "+count+" / "+online.achievements.size(),new Rectangle(38,260,364,19),.65f,UiTheme.MUTED);
         for(int i=0;i<online.achievements.size();i++) {
-            Achievement a=online.achievements.get(i); float y=221-i*42;
-            ui.diamond(b,65,y+14,8,a.unlocked()?UiTheme.GOLD:UiTheme.BORDER,a.unlocked()?1:.6f);
-            if(a.unlocked()) ui.diamond(b,65,y+14,4,UiTheme.SUCCESS,1);
-            ui.label(b,f,a.title(),new Rectangle(80,y+12,248,21),.76f,a.unlocked()?UiTheme.TEXT:UiTheme.MUTED,com.badlogic.gdx.utils.Align.left);
-            ui.label(b,f,a.description(),new Rectangle(80,y-7,306,17),.54f,UiTheme.MUTED,com.badlogic.gdx.utils.Align.left);
+            Achievement a=online.achievements.get(i); float y=235-i*30;
+            ui.diamond(b,65,y+10,6,a.unlocked()?UiTheme.GOLD:UiTheme.BORDER,a.unlocked()?1:.6f);
+            if(a.unlocked()) ui.diamond(b,65,y+10,3,UiTheme.SUCCESS,1);
+            ui.label(b,f,a.title(),new Rectangle(80,y+8,248,19),.66f,a.unlocked()?UiTheme.TEXT:UiTheme.MUTED,com.badlogic.gdx.utils.Align.left);
+            ui.label(b,f,a.description(),new Rectangle(80,y-6,306,14),.48f,UiTheme.MUTED,com.badlogic.gdx.utils.Align.left);
             String status=a.unlocked()?"달성":"미달성";
-            ui.centered(b,f,status,new Rectangle(329,y+19,60,16),.52f,a.unlocked()?UiTheme.SUCCESS:UiTheme.BORDER);
-            ui.line(b,45,y-10,397,y-10,.45f,UiTheme.BORDER,.65f);
+            ui.centered(b,f,status,new Rectangle(329,y+12,60,16),.52f,a.unlocked()?UiTheme.SUCCESS:UiTheme.BORDER);
+            ui.line(b,45,y-8,397,y-8,.45f,UiTheme.BORDER,.65f);
         }
         String note=online.achievementsLoading?(online.waitingForServer()?"서버를 준비하고 있습니다. 잠시 기다려 주세요.":"업적을 불러오고 있습니다."):!online.achievementError.isEmpty()?online.achievementError
                 :online.pendingCount()>0?"미전송 기록 "+online.pendingCount()+"개 · 연결되면 자동으로 동기화합니다.":"달성한 업적은 기록 서버에 보관됩니다.";
-        ui.paragraph(b,f,note,new Rectangle(44,64,350,18),.5f,!online.achievementError.isEmpty()?Color.SALMON:UiTheme.MUTED);
+        ui.paragraph(b,f,note,new Rectangle(44,63,350,12),.48f,!online.achievementError.isEmpty()?Color.SALMON:UiTheme.MUTED);
     }
 
     private void message(SpriteBatch b,BitmapFont f,UiTheme ui,String text,float y,Color color) {

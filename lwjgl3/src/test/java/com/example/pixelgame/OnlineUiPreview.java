@@ -70,7 +70,7 @@ public class OnlineUiPreview extends ApplicationAdapter {
             else {
                 screen.openAchievements(online); online.achievementsLoading=false; online.achievementError="";
                 var achievements=new ArrayList<Achievement>();
-                for(Goal goal:Goal.values())achievements.add(new Achievement(goal.name(),goal.title,goal.description,goal.ordinal()<2,"2026-11-25T00:00:00Z"));
+                for(Goal goal:Goal.values())achievements.add(new Achievement(goal.name(),goal.title,goal.description,(goal.ordinal()<2 || goal==Goal.SPEED_CLEAR),"2026-11-25T00:00:00Z"));
                 online.achievements=achievements;
             }
             screen.draw(batch,font,ui,online);
