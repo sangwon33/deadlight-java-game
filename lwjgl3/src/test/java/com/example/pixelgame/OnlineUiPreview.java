@@ -63,9 +63,9 @@ public class OnlineUiPreview extends ApplicationAdapter {
         else {
             if(index==1 || index==4) {
                 screen.openRanking(online,1); online.boardLoading=false;online.boardError=index==4?"기록 서버에 연결하지 못했습니다. 서버 실행과 연결을 확인해 주세요.":"";
-                String[] names={"RYN","NOX","ASH","LUN","EON","SOL","LGH","IAN","RUE","KAI"};
-                List<Entry> entries=new ArrayList<>();for(int i=0;i<10;i++)entries.add(new Entry(i+1,i==6?online.playerId():"other"+i,names[i],600000+i*33800,0));
-                online.board=new Board(entries,entries.get(6));
+                String[] names={"RYN","LGH","ASH","LUN","EON","SOL","LGH","IAN","RUE","KAI"};
+                List<Entry> entries=new ArrayList<>();for(int i=0;i<10;i++)entries.add(new Entry(i+1,i==1||i==6?online.playerId():"other"+i,names[i],88000+i*1300,0));
+                online.board=new Board(entries,entries.get(1));
             } else if(index==2) screen.openEntry(online);
             else {
                 screen.openAchievements(online); online.achievementsLoading=false; online.achievementError="";

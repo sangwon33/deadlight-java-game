@@ -23,6 +23,9 @@ final class OnlineScreen {
     private RunSubmission candidate;
     private final Vector2 cursor = new Vector2();
     private static final Color OWN = new Color(.12f,.24f,.29f,1);
+    private static final Color RANK_GOLD = Color.valueOf("F3CA75");
+    private static final Color RANK_SILVER = Color.valueOf("C9D5E2");
+    private static final Color RANK_BRONZE = Color.valueOf("D59B70");
 
     void openRanking(OnlineService online, int stage) {
         page = Page.RANKING; startStage = stage; selected = 2; waiting = false;
@@ -170,7 +173,7 @@ final class OnlineScreen {
                 float y=208-i++*12.4f;
                 boolean own=entry.playerId().equals(online.playerId());
                 if(own) { ui.rect(b,40,y-1,360,13,OWN,.86f); ui.diamond(b,49,y+5,2,UiTheme.GOLD,1); }
-                ui.centered(b,f,String.format(Locale.ROOT,"%02d",entry.rank()),new Rectangle(49,y,40,12),.58f,UiTheme.TEXT);
+                drawRank(b,f,ui,entry.rank(),y);
                 ui.centered(b,f,entry.initials()+(own?" · 나":""),new Rectangle(130,y,110,12),.6f,own?UiTheme.GOLD:UiTheme.TEXT);
                 ui.centered(b,f,time(entry.durationMillis()),new Rectangle(278,y,112,12),.62f,UiTheme.TEXT);
                 ui.line(b,43,y-1,398,y-1,.3f,UiTheme.BORDER,.7f);
@@ -183,6 +186,30 @@ final class OnlineScreen {
                 :personal==null?"등록된 기록 없음":personal.rank()+"위 · "+personal.initials()+" · "+time(personal.durationMillis());
         ui.centered(b,f,personalText,
                 new Rectangle(144,64,253,17),.62f,UiTheme.TEXT);
+    }
+
+    private void drawRank(SpriteBatch b,BitmapFont f,UiTheme ui,int rank,float y) {
+        Color medal=switch(rank) {
+            case 1 -> RANK_GOLD;
+            case 2 -> RANK_SILVER;
+            case 3 -> RANK_BRONZE;
+            default -> null;
+        };
+        if(medal!=null) {
+            // Small faceted frame leaves room for the separate blue personal-record marker.
+            ui.rect(b,61,y+1,16,10,medal,.12f);
+            ui.triangle(b,57,y+6,61,y+11,61,y+1,medal,.12f);
+            ui.triangle(b,77,y+1,77,y+11,81,y+6,medal,.12f);
+            ui.line(b,61,y+11,77,y+11,.55f,medal,.9f);
+            ui.line(b,77,y+11,81,y+6,.55f,medal,.9f);
+            ui.line(b,81,y+6,77,y+1,.55f,medal,.9f);
+            ui.line(b,77,y+1,61,y+1,.55f,medal,.9f);
+            ui.line(b,61,y+1,57,y+6,.55f,medal,.9f);
+            ui.line(b,57,y+6,61,y+11,.55f,medal,.9f);
+            ui.diamond(b,96,y+6,2.5f,medal,.95f);
+            if(rank==1)ui.diamond(b,96,y+6,1,medal,.85f);
+        }
+        ui.centered(b,f,String.format(Locale.ROOT,"%02d",rank),new Rectangle(49,y,40,12),.58f,medal==null?UiTheme.TEXT:medal);
     }
 
     private void drawEntry(SpriteBatch b,BitmapFont f,UiTheme ui,OnlineService online) {
