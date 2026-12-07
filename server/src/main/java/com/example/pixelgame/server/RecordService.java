@@ -145,10 +145,17 @@ public class RecordService {
     }
 
     public Board leaderboard(String playerId, int rulesVersion, int startStage, int limit) {
+        return leaderboard(playerId, rulesVersion, startStage, limit, false);
+    }
+
+    public Board leaderboard(String playerId, int rulesVersion, int startStage, int limit, boolean mine) {
+        if (mine && playerId == null) throw unauthorized();
         if (rulesVersion < 1 || rulesVersion > 1000 || startStage < 1 || startStage > 4 || limit < 1 || limit > 10)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "잘못된 랭킹 조회 조건입니다.");
-        List<Entry> top = db.query(RANKED + "SELECT * FROM ranked ORDER BY place LIMIT ?", (rs, i) ->
-                new Entry(rs.getInt("place"), rs.getString("player_id"), rs.getString("initials"), rs.getLong("duration_ms"), rs.getInt("damage_taken")), rulesVersion, startStage, limit);
+        // Filter after assigning global places so personal records retain their overall rank.
+        List<Entry> top = db.query(RANKED + "SELECT * FROM ranked " + (mine ? "WHERE player_id = ? " : "") + "ORDER BY place LIMIT ?", (rs, i) ->
+                new Entry(rs.getInt("place"), rs.getString("player_id"), rs.getString("initials"), rs.getLong("duration_ms"), rs.getInt("damage_taken")),
+                mine ? new Object[]{rulesVersion, startStage, playerId, limit} : new Object[]{rulesVersion, startStage, limit});
         List<Entry> own = playerId == null ? List.of() : db.query(RANKED + "SELECT * FROM ranked WHERE player_id = ? ORDER BY place LIMIT 1", (rs, i) ->
                 new Entry(rs.getInt("place"), rs.getString("player_id"), rs.getString("initials"), rs.getLong("duration_ms"), rs.getInt("damage_taken")), rulesVersion, startStage, playerId);
         return new Board(List.copyOf(top), own.isEmpty() ? null : own.get(0));

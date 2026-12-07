@@ -89,6 +89,16 @@ class GameClientIntegrationTest {
                 assertEquals(2,a.board.personalBest().rank());
                 assertEquals(4,a.achievements.stream().filter(x->x.unlocked()).count());
                 assertEquals(1,b.achievements.stream().filter(x->x.unlocked()).count());
+                a.loadBoard(1,true); pump(callbacks,a,b,()->!a.boardLoading);
+                assertEquals(1,a.board.entries().size());
+                assertEquals(a.playerId(),a.board.entries().get(0).playerId());
+                assertEquals(2,a.board.entries().get(0).rank());
+                b.loadBoard(1,true); pump(callbacks,a,b,()->!b.boardLoading);
+                assertEquals(1,b.board.entries().size());
+                assertEquals(b.playerId(),b.board.entries().get(0).playerId());
+                assertEquals(1,b.board.entries().get(0).rank());
+                a.loadBoard(1,false); pump(callbacks,a,b,()->!a.boardLoading);
+                assertEquals(2,a.board.entries().size());
             }
         } finally { Gdx.app=oldApp; Gdx.net=oldNet; }
     }

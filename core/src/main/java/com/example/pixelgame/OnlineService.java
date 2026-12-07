@@ -53,7 +53,7 @@ final class OnlineService implements AutoCloseable {
     private long boardRequest;
     Board board = new Board(List.of(), null);
     List<Achievement> achievements = lockedAchievements();
-    boolean boardLoading, achievementsLoading;
+    boolean boardLoading, achievementsLoading, boardMine;
     String boardError = "", achievementError = "", lastError = "", toast = "";
     int errorSequence, boardStage = 1;
     String lastPublishedRunId = "";
@@ -174,10 +174,11 @@ final class OnlineService implements AutoCloseable {
         }
     }
 
-    void loadBoard(int stage) {
-        boardStage = stage; boardLoading = true; boardError = "";
+    void loadBoard(int stage) { loadBoard(stage, boardMine); }
+    void loadBoard(int stage, boolean mine) {
+        boardStage = stage; boardMine = mine; boardLoading = true; boardError = "";
         long sequence = ++boardRequest;
-        ensureIdentity(() -> request("GET", "/api/leaderboard?rulesVersion=" + GameBalance.GAMEPLAY_VERSION + "&startStage=" + stage + "&limit=10", null, true, json -> {
+        ensureIdentity(() -> request("GET", "/api/leaderboard?rulesVersion=" + GameBalance.GAMEPLAY_VERSION + "&startStage=" + stage + "&limit=10&mine=" + mine, null, true, json -> {
             if (sequence != boardRequest) return;
             List<Entry> entries = new ArrayList<>();
             for (JsonValue row : json.get("entries")) entries.add(parseEntry(row));

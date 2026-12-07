@@ -28,14 +28,17 @@ class OnlineServiceTest {
     Input oldInput;
     Set<Integer> keys=Set.of();
     long nowNanos;
+    int mouseX,mouseY;
+    boolean mouseClick;
     static final String ACK="{\"published\":false,\"duplicate\":false,\"achievements\":[],\"newlyUnlocked\":[]}";
 
     @BeforeEach void setup() {
         oldApp=Gdx.app; oldNet=Gdx.net; oldInput=Gdx.input;
         Gdx.input=(Input)Proxy.newProxyInstance(getClass().getClassLoader(),new Class[]{Input.class},(p,m,a)->switch(m.getName()) {
-            case "getX", "getY" -> 0;
+            case "getX" -> mouseX;
+            case "getY" -> mouseY;
             case "isKeyJustPressed" -> keys.contains((Integer)a[0]);
-            case "isButtonJustPressed" -> false;
+            case "isButtonJustPressed" -> mouseClick;
             default -> throw new UnsupportedOperationException(m.getName());
         });
         data=new HashMap<>(); data.put("playerId","test-player"); data.put("token","x".repeat(43));
@@ -96,6 +99,47 @@ class OnlineServiceTest {
         reply(1,ACK.replace("\"published\":false","\"published\":true"));
         assertEquals(0,client.pendingCount()); assertEquals(client.latestClear.runId(),client.lastPublishedRunId);
         assertTrue(client.latestClear.publish());
+    }
+
+    @Test void rankingScopeKeyboardAndMousePreserveStageAndRefreshSelection() {
+        try(var client=new OnlineService("http://localhost:8080",prefs)) {
+            OnlineScreen screen=new OnlineScreen(); screen.openRanking(client,1);
+            assertFalse(client.boardMine);
+            assertTrue(calls.get(0).request().getUrl().contains("mine=false"));
+            press(screen,client,Input.Keys.M);
+            assertTrue(client.boardMine);
+            assertTrue(calls.get(1).request().getUrl().contains("mine=true"));
+            press(screen,client,Input.Keys.RIGHT);
+            assertEquals(2,screen.startStage);
+            assertTrue(calls.get(2).request().getUrl().contains("startStage=2"));
+            assertTrue(calls.get(2).request().getUrl().contains("mine=true"));
+            press(screen,client,Input.Keys.R);
+            assertTrue(calls.get(3).request().getUrl().contains("mine=true"));
+            mouseX=350;mouseY=273;mouseClick=true;
+            press(screen,client);
+            assertEquals(4,calls.size()); // Clicking the active tab does not send another request.
+            mouseX=280;press(screen,client);mouseClick=false;
+            assertFalse(client.boardMine);
+            assertEquals(2,screen.startStage);
+            assertTrue(calls.get(4).request().getUrl().contains("mine=false"));
+            press(screen,client,Input.Keys.M);
+            screen.openRanking(client,2);
+            assertTrue(client.boardMine);
+            assertTrue(calls.get(6).request().getUrl().contains("mine=true"));
+        }
+    }
+
+    @Test void switchingRankingScopeIgnoresOlderResponsesAndErrors() {
+        String own="{\"entries\":[{\"rank\":14,\"playerId\":\"test-player\",\"initials\":\"OWN\",\"durationMillis\":90000,\"damageTaken\":1}],\"personalBest\":null}";
+        try(var client=new OnlineService("http://localhost:8080",prefs)) {
+            client.loadBoard(1,false);client.loadBoard(1,true);
+            reply(1,own);reply(0,"{\"entries\":[],\"personalBest\":null}");
+            assertTrue(client.boardMine);assertEquals(14,client.board.entries().get(0).rank());
+            client.loadBoard(1,false);client.loadBoard(1,true);
+            reply(3,own);calls.get(2).listener().failed(new RuntimeException("stale failure"));
+            assertTrue(client.boardMine);assertFalse(client.boardLoading);assertTrue(client.boardError.isEmpty());
+            assertEquals(14,client.board.entries().get(0).rank());
+        }
     }
 
     @Test void malformedAcknowledgementNeverDiscardsAnUnconfirmedRecord() {

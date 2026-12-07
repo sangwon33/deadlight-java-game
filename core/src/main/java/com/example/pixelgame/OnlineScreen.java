@@ -50,7 +50,8 @@ final class OnlineScreen {
         float width = 364f/count;
         return new Rectangle(38+index*width, 38, width-4, 23);
     }
-    private static Rectangle tab(int index) { return new Rectangle(101+index*119,265,116,19); }
+    private static Rectangle tab(int index) { return new Rectangle(43+index*99,265,95,19); }
+    private static Rectangle scopeTab(int index) { return new Rectangle(250+index*74,265,70,19); }
     private static Rectangle stageTab(int index) { return new Rectangle(67+index*104,244,100,16); }
     private static Rectangle letter(int i) { return new Rectangle(143+i*54,124,42,34); }
     private boolean inside(Rectangle r) { return r.contains(cursor); }
@@ -98,6 +99,8 @@ final class OnlineScreen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) selected=Math.floorMod(selected-1,count);
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) selected=(selected+1)%count;
         if (page==Page.RANKING) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.M)) changeScope(online,!online.boardMine);
+            for(int i=0;i<2;i++) if(click&&inside(scopeTab(i))) changeScope(online,i==1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.TAB)) changeStage(online,startStage==1?2:1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) changeStage(online,startStage==1?4:startStage-1);
             if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) changeStage(online,startStage==4?1:startStage+1);
@@ -113,6 +116,9 @@ final class OnlineScreen {
         return Action.STAY;
     }
     private void changeLetter(int delta) { letters[slot]=(char)('A'+Math.floorMod(letters[slot]-'A'+delta,26)); }
+    private void changeScope(OnlineService online,boolean mine) {
+        if(online.boardMine!=mine) online.loadBoard(startStage,mine);
+    }
     private void changeStage(OnlineService online,int stage) { startStage=stage; online.loadBoard(stage); }
     private void refresh(OnlineService online) {
         online.retryNow(); if(page==Page.RANKING) online.loadBoard(startStage); else online.loadAchievements();
@@ -148,25 +154,31 @@ final class OnlineScreen {
             boolean enabled=!(page==Page.ENTRY&&waiting)&&!(page==Page.RANKING&&i==1&&online.latestClear==null);
             ui.menuChoice(b,f,button(i,labels.length),labels[i],enabled&&selected==i&&!(page==Page.ENTRY&&nameFocus),false,.65f);
         }
-        String hint=page==Page.ENTRY?(waiting?"Esc 돌아가기 · 요청한 등록은 계속 진행됩니다":"Enter 등록 · Tab 버튼 선택 · Esc 건너뛰기"):"↑↓ 선택 · Enter 결정 · R 새로고침 · Esc 돌아가기";
+        String hint=page==Page.ENTRY?(waiting?"Esc 돌아가기 · 요청한 등록은 계속 진행됩니다":"Enter 등록 · Tab 버튼 선택 · Esc 건너뛰기"):page==Page.RANKING?"↑↓ 선택 · Enter 결정 · M 기록 전환 · R 새로고침 · Esc":"↑↓ 선택 · Enter 결정 · R 새로고침 · Esc 돌아가기";
         ui.centered(b,f,hint,new Rectangle(32,21,378,13),.47f,UiTheme.MUTED);
     }
 
     private void drawRanking(SpriteBatch b,BitmapFont f,UiTheme ui,OnlineService online) {
         for(int i=0;i<2;i++) {
             boolean active=(startStage==1)==(i==0);
-            ui.menuChoice(b,f,tab(i),i==0?"전체 모험":"지역 연습",active,false,.72f);
+            ui.menuChoice(b,f,tab(i),i==0?"전체 모험":"지역 연습",active,false,.64f);
             if(active) { Rectangle r=tab(i); ui.line(b,r.x+18,r.y,r.x+r.width-18,r.y,.8f,UiTheme.GOLD,1); }
         }
+        ui.line(b,238,268,238,280,.5f,UiTheme.BORDER,.8f);
+        for(int i=0;i<2;i++) {
+            boolean active=online.boardMine==(i==1);
+            ui.menuChoice(b,f,scopeTab(i),i==0?"전체 기록":"내 기록",active,false,.55f);
+            if(active) { Rectangle r=scopeTab(i); ui.line(b,r.x+13,r.y,r.x+r.width-13,r.y,.8f,UiTheme.GOLD,1); }
+        }
         if(startStage>1) for(int i=0;i<3;i++) ui.menuChoice(b,f,stageTab(i),StageLayout.name(i+2),startStage==i+2,false,.52f);
-        else ui.centered(b,f,"클리어 시간 순위",new Rectangle(38,244,364,16),.59f,UiTheme.MUTED);
-        ui.centered(b,f,"순위",new Rectangle(48,225,42,17),.57f,UiTheme.MUTED);
+        else ui.centered(b,f,online.boardMine?"내 공개 기록 · 전체 순위 기준":"클리어 시간 순위",new Rectangle(38,244,364,16),.59f,UiTheme.MUTED);
+        ui.centered(b,f,online.boardMine?"전체 순위":"순위",new Rectangle(34,225,70,17),.57f,UiTheme.MUTED);
         ui.centered(b,f,"이름",new Rectangle(132,225,88,17),.57f,UiTheme.MUTED);
         ui.centered(b,f,"클리어 시간",new Rectangle(279,225,105,17),.57f,UiTheme.MUTED);
         ui.line(b,43,224,398,224,.5f,UiTheme.BORDER,.9f);
         if(online.boardLoading) message(b,f,ui,online.waitingForServer()?"기록 서버를 준비하고 있습니다.\n잠시만 기다려 주세요.":"기록을 불러오고 있습니다.",146,UiTheme.MUTED);
         else if(!online.boardError.isEmpty()) message(b,f,ui,online.boardError+"\n새로고침으로 다시 연결할 수 있습니다.",137,Color.SALMON);
-        else if(online.board.entries().isEmpty()) message(b,f,ui,"아직 등록된 여정이 없습니다.\n첫 번째 기록을 남겨보세요.",138,UiTheme.MUTED);
+        else if(online.board.entries().isEmpty()) message(b,f,ui,online.boardMine?"아직 공개한 내 기록이 없습니다.\n클리어 후 기록을 등록해 보세요.":"아직 등록된 여정이 없습니다.\n첫 번째 기록을 남겨보세요.",138,UiTheme.MUTED);
         else {
             int i=0;
             for(Entry entry:online.board.entries()) {

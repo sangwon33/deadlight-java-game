@@ -56,16 +56,17 @@ public class OnlineUiPreview extends ApplicationAdapter {
     @Override public void resize(int width,int height) { if(viewport!=null)viewport.update(width,height,true); }
     @Override public void render() {
         if(++frame<3)return;
-        int index=(frame-3)%5;
+        int index=(frame-3)%8;
         ScreenUtils.clear(.02f,.03f,.05f,1);viewport.apply();batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();batch.setColor(Color.WHITE);batch.draw(background,0,0,640,360);
         if(index==0) new LobbyView().draw(batch,font,ui,0,2,false,0,new ClearRecords.Summary(802.8f,1,0));
         else {
-            if(index==1 || index==4) {
-                screen.openRanking(online,1); online.boardLoading=false;online.boardError=index==4?"기록 서버에 연결하지 못했습니다. 서버 실행과 연결을 확인해 주세요.":"";
+            if(index==1 || index>=4) {
+                screen.openRanking(online,index==6?3:1); online.boardMine=index>=5; online.boardLoading=false;online.boardError=index==4?"기록 서버에 연결하지 못했습니다. 서버 실행과 연결을 확인해 주세요.":"";
                 String[] names={"RYN","LGH","ASH","LUN","EON","SOL","LGH","IAN","RUE","KAI"};
                 List<Entry> entries=new ArrayList<>();for(int i=0;i<10;i++)entries.add(new Entry(i+1,i==1||i==6?online.playerId():"other"+i,names[i],88000+i*1300,0));
-                online.board=new Board(entries,entries.get(1));
+                if(index>=5) entries=new ArrayList<>(List.of(entries.get(1),entries.get(6),new Entry(13,online.playerId(),"LGH",108000,0)));
+                online.board=index==7?new Board(List.of(),null):new Board(entries,index>=5?entries.get(0):entries.get(1));
             } else if(index==2) screen.openEntry(online);
             else {
                 screen.openAchievements(online); online.achievementsLoading=false; online.achievementError="";
@@ -79,9 +80,9 @@ public class OnlineUiPreview extends ApplicationAdapter {
         if(Gdx.gl.glGetError()!=GL20.GL_NO_ERROR)throw new IllegalStateException("OpenGL error");
         var pixels=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         var out=Gdx.files.absolute(System.getProperty("deadlight.previewDir"));out.mkdirs();
-        String[] names={"lobby","ranking","registration","achievements","offline"};
+        String[] names={"lobby","ranking","registration","achievements","offline","my-ranking","my-practice","my-empty"};
         PixmapIO.writePNG(out.child(variation+"-"+names[index]+".png"),pixels,-1,true);pixels.dispose();
-        if(index==4) {
+        if(index==7) {
             variation++;
             if(variation==1)Gdx.graphics.setWindowedMode(960,540);
             else if(variation==2)GameSettings.current.set(GameSettings.Option.TEXT_SIZE,120);

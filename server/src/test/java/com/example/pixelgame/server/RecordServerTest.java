@@ -242,4 +242,39 @@ class RecordServerTest {
         assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM game_runs WHERE player_id = ?",Integer.class,user.playerId()));
         assertEquals(3,db.queryForObject("SELECT COUNT(*) FROM player_achievements WHERE player_id = ?",Integer.class,user.playerId()));
     }
+
+    @Test @Order(14) void ownPublicRecordsKeepGlobalRanksEvenOutsideTopTen() throws Exception {
+        PlayerCredentials a=service.register(),b=service.register(),empty=service.register();
+        for(int i=0;i<12;i++) {
+            service.submit(b.playerId(),run(113,1,10000+i*1000,1,1,1,true).publishAs("OTH"));
+            service.submit(a.playerId(),run(113,1,90000+i*1000,1,1,1,true).publishAs("OWN"));
+        }
+        service.submit(a.playerId(),run(113,1,1000,1,1,1,false));
+        service.submit(a.playerId(),run(113,2,2000,1,1,1,true));
+        service.submit(a.playerId(),run(114,1,3000,1,1,1,true));
+        Board mine=service.leaderboard(a.playerId(),113,1,10,true);
+        assertEquals(10,mine.entries().size());
+        assertEquals(java.util.stream.IntStream.rangeClosed(13,22).boxed().toList(),mine.entries().stream().map(Entry::rank).toList());
+        assertTrue(mine.entries().stream().allMatch(e->e.playerId().equals(a.playerId())));
+        assertEquals(90000,mine.personalBest().durationMillis());
+        assertEquals(13,mine.personalBest().rank());
+        assertEquals(List.of(13,14,15),service.leaderboard(a.playerId(),113,1,3,true).entries().stream().map(Entry::rank).toList());
+        assertTrue(service.leaderboard(a.playerId(),113,1,10).entries().stream().allMatch(e->e.playerId().equals(b.playerId())));
+        assertTrue(service.leaderboard(empty.playerId(),113,1,10,true).entries().isEmpty());
+        assertNull(service.leaderboard(empty.playerId(),113,1,10,true).personalBest());
+        var response=request("GET","/api/leaderboard?rulesVersion=113&startStage=1&mine=true",a,null);
+        assertEquals(200,response.statusCode());
+        assertTrue(response.body().contains("\"rank\":13"));
+        assertFalse(response.body().contains(b.playerId()));
+        assertFalse(response.body().contains("OTH"));
+        assertTrue(response.body().contains("OWN"));
+    }
+
+    @Test @Order(15) void ownRecordsRequireAuthenticationAndDefaultScopeStaysPublic() throws Exception {
+        assertEquals(401,request("GET","/api/leaderboard?mine=true",null,null).statusCode());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.leaderboard(null,113,1,10,true));
+        assertEquals(200,request("GET","/api/leaderboard?rulesVersion=113",null,null).statusCode());
+        assertEquals(200,request("GET","/api/leaderboard?rulesVersion=113&mine=false",null,null).statusCode());
+        assertEquals(400,request("GET","/api/leaderboard?mine=invalid",null,null).statusCode());
+    }
 }

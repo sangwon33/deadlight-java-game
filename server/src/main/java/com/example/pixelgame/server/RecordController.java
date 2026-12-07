@@ -28,8 +28,10 @@ public class RecordController {
     @GetMapping("/leaderboard") public Board leaderboard(@RequestHeader(value="Authorization", required=false) String auth,
             @RequestParam(name="rulesVersion", defaultValue="11") int rulesVersion,
             @RequestParam(name="startStage", defaultValue="1") int startStage,
-            @RequestParam(name="limit", defaultValue="10") int limit) {
-        return service.leaderboard(auth == null ? null : service.authenticate(auth), rulesVersion, startStage, limit);
+            @RequestParam(name="limit", defaultValue="10") int limit,
+            @RequestParam(name="mine", defaultValue="false") boolean mine) {
+        String playerId = auth == null && !mine ? null : service.authenticate(auth);
+        return service.leaderboard(playerId, rulesVersion, startStage, limit, mine);
     }
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiError> error(ResponseStatusException e) {
